@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f1a" id="themeColor">
+<title>Таймер школы</title>
+<style>
+  /* ====== ТЕМЫ ====== */
+  :root, [data-theme="dark"] {
+    --bg1:#0d0f1a; --bg2:#151a2e; --glow:#1c2340; --card:rgba(255,255,255,.05);
+    --text:#e8ebf7; --muted:#8a92b2; --lesson:#7c9cff; --break:#6ee7b7; --warn:#ff8fa3;
+    --line:rgba(255,255,255,.07); --nav:rgba(20,24,42,.8); --accent:#7c9cff;
+  }
+  [data-theme="white"] {
+    --bg1:#f4f6fb; --bg2:#e6ebf5; --glow:#ffffff; --card:rgba(255,255,255,.75);
+    --text:#1b2033; --muted:#6b7390; --lesson:#4d6bff; --break:#12b886; --warn:#f0506e;
+    --line:rgba(0,0,0,.08); --nav:rgba(255,255,255,.85); --accent:#4d6bff;
+  }
+  [data-theme="blue"] {
+    --bg1:#06142e; --bg2:#0b2a5c; --glow:#13408a; --card:rgba(255,255,255,.07);
+    --text:#e6f0ff; --muted:#88a6d6; --lesson:#5ec8ff; --break:#7dffd0; --warn:#ff9fb0;
+    --line:rgba(255,255,255,.1); --nav:rgba(8,30,70,.85); --accent:#5ec8ff;
+  }
+  [data-theme="red"] {
+    --bg1:#1a0509; --bg2:#33080f; --glow:#5a0f1a; --card:rgba(255,255,255,.06);
+    --text:#ffeaec; --muted:#c98a92; --lesson:#ff6b7d; --break:#ffc58a; --warn:#ffe14d;
+    --line:rgba(255,255,255,.09); --nav:rgba(45,8,14,.85); --accent:#ff6b7d;
+  }
+  [data-theme="yellow"] {
+    --bg1:#1b1603; --bg2:#33290a; --glow:#5c4a0e; --card:rgba(255,255,255,.06);
+    --text:#fff7d6; --muted:#c9b877; --lesson:#ffd43b; --break:#a9e34b; --warn:#ff8a5c;
+    --line:rgba(255,255,255,.09); --nav:rgba(45,36,8,.85); --accent:#ffd43b;
+  }
+  /* Тема только для админов */
+  [data-theme="admin"] {
+    --bg1:#07030f; --bg2:#14082b; --glow:#3b1478; --card:rgba(255,255,255,.06);
+    --text:#f3eaff; --muted:#a58fd0; --lesson:#c77dff; --break:#00f5d4; --warn:#ff5ecf;
+    --line:rgba(199,125,255,.25); --nav:rgba(20,8,43,.85); --accent:#c77dff;
+  }
+  [data-theme="admin"] .card { box-shadow: 0 0 40px rgba(199,125,255,.25), 0 20px 60px rgba(0,0,0,.5); animation: neon 4s ease-in-out infinite; }
+  @keyframes neon { 50% { box-shadow: 0 0 70px rgba(0,245,212,.3), 0 20px 60px rgba(0,0,0,.5); } }
+
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    font-family:-apple-system,'Segoe UI',Roboto,sans-serif; color:var(--text);
+    background: radial-gradient(1200px 700px at 20% -10%, var(--glow) 0%, transparent 60%),
+                linear-gradient(160deg, var(--bg1), var(--bg2));
+    background-attachment: fixed;
+    transition: background .6s, color .4s;
+  }
+  .screen { display:none; min-height:100%; padding:24px 16px 110px; flex-direction:column; align-items:center; animation: fade .5s ease; }
+  .screen.on { display:flex; }
+  @keyframes fade { from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
+
+  /* ====== ТАЙМЕР ====== */
+  .brand { align-self:flex-start; font-size:22px; font-weight:600; letter-spacing:1px; margin-bottom:10px; color:#ff8a1f; -webkit-text-stroke:1px #fff; paint-order:stroke fill; text-shadow:0 0 18px rgba(255,138,31,.45); animation:glow 3s ease-in-out infinite; }
+  @keyframes glow { 50% { opacity:.7; } }
+  header { text-align:center; margin-bottom:16px; }
+  .clock { font-size:52px; font-weight:200; letter-spacing:2px; font-variant-numeric:tabular-nums; }
+  .date { color:var(--muted); font-size:15px; margin-top:4px; }
+  .card {
+    width:100%; max-width:440px; background:var(--card); border:1px solid var(--line);
+    border-radius:28px; padding:26px 22px; backdrop-filter:blur(14px); text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,.25);
+  }
+  .status { font-size:14px; letter-spacing:3px; text-transform:uppercase; color:var(--muted); }
+  .title { font-size:26px; margin:6px 0 4px; font-weight:500; }
+  .range { color:var(--muted); font-size:15px; margin-bottom:16px; font-variant-numeric:tabular-nums; }
+  .ring { position:relative; width:230px; height:230px; margin:0 auto 16px; }
+  .ring svg { transform:rotate(-90deg); width:100%; height:100%; }
+  .ring circle { fill:none; stroke-width:10; stroke-linecap:round; }
+  .ring .bg { stroke:var(--line); }
+  .ring .fg { stroke:var(--lesson); color:var(--lesson); transition:stroke-dashoffset .9s linear, stroke .6s; filter:drop-shadow(0 0 8px currentColor); }
+  .break-mode .fg { stroke:var(--break); color:var(--break); }
+  .left { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .left .num { font-size:54px; font-weight:300; font-variant-numeric:tabular-nums; }
+  .left .cap { color:var(--muted); font-size:13px; margin-top:2px; }
+  .pulse .num { animation:pulse 1s ease-in-out infinite; color:var(--warn); }
+  @keyframes pulse { 50% { transform:scale(1.06); opacity:.8; } }
+  .next { color:var(--muted); font-size:15px; }
+  .next b { color:var(--text); font-weight:500; }
+  .list { width:100%; max-width:440px; margin-top:20px; display:grid; gap:8px; }
+  .row { display:flex; justify-content:space-between; padding:12px 18px; border-radius:16px; background:var(--card); color:var(--muted); transition:all .4s; font-variant-numeric:tabular-nums; }
+  .row.active { background:color-mix(in srgb, var(--accent) 20%, transparent); color:var(--text); transform:scale(1.02); }
+  .row.done { opacity:.35; }
+
+  /* ====== НАСТРОЙКИ ====== */
+  .set-title { font-size:28px; font-weight:500; margin-bottom:6px; }
+  .set-sub { color:var(--muted); margin-bottom:18px; }
+  .themes { width:100%; max-width:440px; display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+  .theme {
+    border:2px solid var(--line); border-radius:20px; padding:16px; background:var(--card);
+    color:var(--text); font-size:16px; cursor:pointer; text-align:left; transition:transform .25s, border-color .3s;
+  }
+  .theme:active { transform:scale(.96); }
+  .theme.sel { border-color:var(--accent); }
+  .theme i { display:block; height:34px; border-radius:10px; margin-bottom:10px; }
+  .promo-btn { width:100%; max-width:440px; margin-top:26px; padding:14px; border-radius:16px; border:1px dashed var(--accent); background:transparent; color:var(--accent); font-size:16px; cursor:pointer; transition:transform .25s; }
+  .promo-btn:active { transform:scale(.97); }
+  .admin-box { width:100%; max-width:440px; margin-top:26px; padding:18px; border-radius:20px; background:var(--card); border:1px solid var(--line); }
+  .admin-box h3 { font-weight:500; margin-bottom:10px; }
+  .admin-box input {
+    width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--line);
+    background:transparent; color:var(--text); font-size:16px; outline:none;
+  }
+  .admin-box button {
+    margin-top:10px; width:100%; padding:12px; border:none; border-radius:12px;
+    background:var(--accent); color:#fff; font-size:16px; cursor:pointer;
+  }
+  .msg { margin-top:8px; font-size:14px; color:var(--muted); min-height:18px; }
+  .hide { display:none !important; }
+
+  /* ====== НИЖНИЕ КНОПКИ ====== */
+  nav {
+    position:fixed; left:50%; bottom:16px; transform:translateX(-50%);
+    display:flex; gap:8px; padding:8px; border-radius:26px;
+    background:var(--nav); border:1px solid var(--line); backdrop-filter:blur(16px);
+    box-shadow:0 10px 30px rgba(0,0,0,.35); z-index:10;
+    margin-bottom:env(safe-area-inset-bottom);
+  }
+  nav button {
+    border:none; background:transparent; color:var(--muted); font-size:15px;
+    padding:12px 26px; border-radius:20px; cursor:pointer; transition:all .3s;
+  }
+  nav button.on { background:color-mix(in srgb, var(--accent) 22%, transparent); color:var(--text); }
+</style>
+</head>
+<body>
+
+<!-- ====== ЭКРАН: ТАЙМЕР ====== -->
+<div class="screen on" id="s-timer">
+  <div class="brand">🔔 Таймер школы</div>
+  <header>
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="date" id="date"></div>
+  </header>
+
+  <div class="card lesson-mode" id="card">
+    <div class="status" id="status">...</div>
+    <div class="title" id="title">...</div>
+    <div class="range" id="range"></div>
+    <div class="ring">
+      <svg viewBox="0 0 100 100">
+        <circle class="bg" cx="50" cy="50" r="44"/>
+        <circle class="fg" id="fg" cx="50" cy="50" r="44"/>
+      </svg>
+      <div class="left" id="left">
+        <div class="num" id="num">00:00</div>
+        <div class="cap" id="cap">осталось</div>
+      </div>
+    </div>
+    <div class="next" id="next"></div>
+  </div>
+
+  <div class="list" id="list"></div>
+</div>
+
+<!-- ====== ЭКРАН: НАСТРОЙКИ ====== -->
+<div class="screen" id="s-settings">
+  <div class="set-title">Настройки</div>
+  <div class="set-sub">Выбери дизайн</div>
+  <div class="themes" id="themes"></div>
+
+  <button class="promo-btn" id="promoBtn">🔑 Промокод админа</button>
+  <div class="admin-box hide" id="adminBox">
+    <h3>Введите 4 цифры</h3>
+    <input id="adminCode" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+    <button id="adminBtn">Войти</button>
+    <div class="msg" id="adminMsg"></div>
+  </div>
+</div>
+
+<nav>
+  <button class="on" data-go="s-timer">⏱ Таймер</button>
+  <button data-go="s-settings">⚙ Настройки</button>
+</nav>
+
+<script>
+  /* ====== ТВОЙ КОД АДМИНА: поменяй на свой ====== */
+  const ADMIN_CODE = '1134';
+
+  /* ====== РАСПИСАНИЕ: [название, начало, конец] ====== */
+  const SCHEDULE = [
+    ['Нулевой урок','12:10','12:50'],
+    ['1 урок','13:00','13:40'],
+    ['2 урок','13:55','14:35'],
+    ['3 урок','14:45','15:25'],
+    ['4 урок','15:35','16:15'],
+    ['5 урок','16:25','17:05'],
+    ['6 урок','17:15','17:55'],
+    ['7 урок','18:00','18:40'],
+  ];
+
+  const THEMES = [
+    ['dark','Тёмная','linear-gradient(135deg,#0d0f1a,#7c9cff)'],
+    ['white','Белая','linear-gradient(135deg,#ffffff,#4d6bff)'],
+    ['blue','Синяя','linear-gradient(135deg,#06142e,#5ec8ff)'],
+    ['red','Красная','linear-gradient(135deg,#33080f,#ff6b7d)'],
+    ['yellow','Жёлтая','linear-gradient(135deg,#33290a,#ffd43b)'],
+    ['admin','Админская','linear-gradient(135deg,#14082b,#c77dff,#00f5d4)'],
+  ];
+
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2,'0');
+  const toSec = t => { const [h,m] = t.split(':').map(Number); return h*3600+m*60; };
+  const fmt = s => { s=Math.max(0,s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+':'+pad(m):pad(m))+':'+pad(x); };
+  const L = SCHEDULE.map(([n,s,e]) => ({name:n, s:toSec(s), e:toSec(e), ss:s, es:e}));
+
+  /* ====== ХРАНИЛИЩЕ (запоминает тему и админку в телефоне) ====== */
+  const store = {
+    get:(k,d)=>{ try{ return localStorage.getItem(k) ?? d; }catch(e){ return d; } },
+    set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} }
+  };
+  let isAdmin = store.get('admin','0') === '1';
+
+  /* ====== ТЕМЫ ====== */
+  function applyTheme(name) {
+    if (name === 'admin' && !isAdmin) name = 'dark';
+    document.documentElement.setAttribute('data-theme', name);
+    store.set('theme', name);
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg1').trim();
+    $('themeColor').setAttribute('content', bg);
+    renderThemes();
+  }
+  function renderThemes() {
+    const cur = document.documentElement.getAttribute('data-theme');
+    $('themes').innerHTML = THEMES
+      .filter(t => t[0] !== 'admin' || isAdmin)
+      .map(t => `<button class="theme ${t[0]===cur?'sel':''}" data-t="${t[0]}"><i style="background:${t[2]}"></i>${t[1]}</button>`)
+      .join('');
+    document.querySelectorAll('.theme').forEach(b => b.onclick = () => applyTheme(b.dataset.t));
+    $('promoBtn').classList.toggle('hide', isAdmin);
+    if (isAdmin) $('adminBox').classList.add('hide');
+  }
+
+  /* ====== АДМИН ====== */
+  $('promoBtn').onclick = () => { $('adminBox').classList.toggle('hide'); $('adminCode').focus(); };
+  $('adminBtn').onclick = () => {
+    if ($('adminCode').value === ADMIN_CODE) {
+      isAdmin = true; store.set('admin','1');
+      $('adminMsg').textContent = '';
+      applyTheme('admin');
+    } else {
+      $('adminMsg').textContent = 'Неверный код, бро';
+    }
+  };
+
+  /* ====== ВКЛАДКИ ====== */
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === b.dataset.go));
+    window.scrollTo(0,0);
+  });
+
+  /* ====== ТАЙМЕР ====== */
+  const C = 2*Math.PI*44;
+  $('fg').style.strokeDasharray = C;
+  $('list').innerHTML = L.map((l,i) => `<div class="row" id="r${i}"><span>${l.name}</span><span>${l.ss} — ${l.es}</span></div>`).join('');
+
+  function tick() {
+    const now = new Date();
+    const t = now.getHours()*3600 + now.getMinutes()*60 + now.getSeconds();
+    $('clock').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    $('date').textContent = now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+
+    let mode='lesson', status, title, range='', num, cap, next='', prog=0, active=-1, secLeft=99;
+    const cur = L.findIndex(l => t>=l.s && t<l.e);
+
+    if (cur >= 0) {
+      const l = L[cur], n = L[cur+1];
+      active = cur; secLeft = l.e - t;
+      status='Идёт урок'; title=l.name;
+      range = `Начался в ${l.ss} · закончится в ${l.es}`;
+      num = fmt(l.e - t); cap='до конца урока';
+      prog = (t - l.s)/(l.e - l.s);
+      next = n ? `Потом перемена <b>${Math.round((n.s - l.e)/60)} мин</b>` : 'Это последний урок на сегодня';
+    } else {
+      const nx = L.findIndex(l => t < l.s);
+      mode='break';
+      if (nx > 0) {
+        const p = L[nx-1], n = L[nx];
+        secLeft = n.s - t;
+        status='Перемена'; title='Отдыхаем';
+        range = `Перемена ${Math.round((n.s - p.e)/60)} мин · ${p.es} — ${n.ss}`;
+        num = fmt(n.s - t); cap='до начала урока';
+        prog = (t - p.e)/(n.s - p.e);
+        next = `Дальше: <b>${n.name}</b> в ${n.ss}`;
+      } else if (nx === 0) {
+        secLeft = L[0].s - t;
+        status='Ещё не начали'; title='Скоро нулевой';
+        range = `Первый звонок в ${L[0].ss}`;
+        num = fmt(L[0].s - t); cap='до первого звонка'; prog=0;
+        next = `Нулевой урок в <b>${L[0].ss}</b>`;
+      } else {
+        status='Всё'; title='Уроки закончились';
+        range = `Последний звонок был в ${L[L.length-1].es}`;
+        num='00:00'; cap='свобода'; prog=1;
+        next = 'Можно домой, бро';
+      }
+    }
+
+    $('card').className = 'card ' + (mode==='lesson' ? 'lesson-mode' : 'break-mode');
+    $('status').textContent = status;
+    $('title').textContent = title;
+    $('range').textContent = range;
+    $('num').textContent = num;
+    $('cap').textContent = cap;
+    $('next').innerHTML = next;
+    $('fg').style.strokeDashoffset = C*(1-prog);
+    $('left').classList.toggle('pulse', secLeft<=10 && secLeft>0);
+
+    L.forEach((l,i) => {
+      const r = $('r'+i);
+      r.classList.toggle('active', i===active);
+      r.classList.toggle('done', t>=l.e);
+    });
+  }
+
+  applyTheme(store.get('theme','dark'));
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
