@@ -126,66 +126,28 @@
   .hide { display:none !important; }
 
   /* ====== РЕДАКТОР СВОЕГО РАСПИСАНИЯ НА НЕДЕЛЮ ====== */
-  .my-schedule-box {
-    width:100%; max-width:440px; margin-top:14px; padding:18px;
-    border-radius:20px; background:var(--card); border:1px solid var(--line);
-  }
+  .my-schedule-box { width:100%; max-width:440px; margin-top:14px; padding:18px; border-radius:20px; background:var(--card); border:1px solid var(--line); }
   .my-schedule-box h3 { font-size:19px; font-weight:500; margin-bottom:12px; }
-  .day-tabs {
-    display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:10px;
-  }
-  .day-tab {
-    padding:9px 0; border-radius:10px; border:1px solid var(--line);
-    background:var(--bg2); color:var(--muted); font-size:13px; font-weight:600;
-    cursor:pointer; transition:all .2s;
-  }
-  .day-tab.sel {
-    background:var(--accent); color:var(--bg1); border-color:var(--accent);
-  }
-  .day-tab.has-custom:not(.sel) {
-    border-color:var(--accent); color:var(--text);
-  }
-  .shift-picker {
-    display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:6px;
-  }
-  .shift-opt {
-    padding:10px 6px; border-radius:12px; border:1px solid var(--line);
-    background:var(--bg2); color:var(--muted); font-size:13px; font-weight:600;
-    cursor:pointer; transition:all .2s;
-  }
-  .shift-opt.sel {
-    background:var(--accent); color:var(--bg1); border-color:var(--accent);
-  }
-  .day-off-toggle {
-    display:grid; grid-template-columns:20px 1fr; align-items:center; justify-items:start;
-    gap:10px; margin:10px 0 6px; padding:12px; border-radius:12px;
-    border:1px solid var(--line); background:var(--bg2); color:var(--text);
-    font-size:14px; text-align:left; cursor:pointer;
-  }
+  .day-tabs { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:10px; }
+  .day-tab { padding:9px 0; border-radius:10px; border:1px solid var(--line); background:var(--bg2); color:var(--muted); font-size:13px; font-weight:600; cursor:pointer; transition:all .2s; }
+  .day-tab.sel { background:var(--accent); color:var(--bg1); border-color:var(--accent); }
+  .day-tab.has-custom:not(.sel) { border-color:var(--accent); color:var(--text); }
+  .shift-picker { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:6px; }
+  .shift-opt { padding:10px 6px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); color:var(--muted); font-size:13px; font-weight:600; cursor:pointer; transition:all .2s; }
+  .shift-opt.sel { background:var(--accent); color:var(--bg1); border-color:var(--accent); }
+  .day-off-toggle { display:grid; grid-template-columns:20px 1fr; align-items:center; justify-items:start; gap:10px; margin:10px 0 6px; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); color:var(--text); font-size:14px; text-align:left; cursor:pointer; }
   .day-off-toggle input { width:18px; height:18px; margin:0; accent-color:var(--accent); }
   .my-schedule-box label { display:block; color:var(--muted); font-size:14px; margin:12px 0 6px; }
-  .my-schedule-box input, .my-schedule-box select {
-    min-width:0; width:100%; padding:12px; border-radius:12px;
-    border:1px solid var(--line); background:var(--bg2); color:var(--text);
-    font-size:15px; outline:none;
-  }
+  .my-schedule-box input, .my-schedule-box select { min-width:0; width:100%; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); color:var(--text); font-size:15px; outline:none; }
   .my-lesson { padding:12px; margin-top:12px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
   .my-lesson-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; }
   .my-lesson-title { font-weight:600; }
   .my-lesson-time-badge { font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
   .my-lesson-custom-name { margin-top:8px; }
   .my-lesson-times { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; }
-  .my-schedule-box .save-schedule, .my-schedule-box .reset-schedule {
-    width:100%; padding:13px; margin-top:12px; border:0; border-radius:12px;
-    background:var(--accent); color:var(--bg1); font-size:16px; cursor:pointer;
-  }
-  .my-schedule-box .reset-schedule {
-    background:transparent; border:1px solid var(--accent); color:var(--accent);
-  }
-  .my-schedule-box .reset-all {
-    width:100%; padding:10px; margin-top:8px; border:1px dashed var(--line); border-radius:12px;
-    background:transparent; color:var(--muted); font-size:13px; cursor:pointer;
-  }
+  .my-schedule-box .save-schedule, .my-schedule-box .reset-schedule { width:100%; padding:13px; margin-top:12px; border:0; border-radius:12px; background:var(--accent); color:var(--bg1); font-size:16px; cursor:pointer; }
+  .my-schedule-box .reset-schedule { background:transparent; border:1px solid var(--accent); color:var(--accent); }
+  .my-schedule-box .reset-all { width:100%; padding:10px; margin-top:8px; border:1px dashed var(--line); border-radius:12px; background:transparent; color:var(--muted); font-size:13px; cursor:pointer; }
   .my-schedule-message { min-height:20px; margin-top:10px; color:var(--muted); font-size:13px; }
   .day-status-note { font-size:12px; color:var(--muted); margin-bottom:4px; }
 
@@ -348,55 +310,19 @@
 
   /* ====== СЕТКИ ЗВОНКОВ (1 И 2 СМЕНА) ====== */
   const SHIFT1_SLOTS = [
-    ['07:10','07:50'],
-    ['08:00','08:40'],
-    ['08:50','09:30'],
-    ['09:40','10:20'],
-    ['10:30','11:10'],
-    ['11:25','12:05'],
-    ['12:10','12:50'],
-    ['13:00','13:40'],
-    ['13:50','14:30'],
-    ['14:40','15:20'],
-    ['15:30','16:10']
+    ['07:10','07:50'], ['08:00','08:40'], ['08:50','09:30'], ['09:40','10:20'], ['10:30','11:10'], ['11:25','12:05'],
+    ['12:10','12:50'], ['13:00','13:40'], ['13:50','14:30'], ['14:40','15:20'], ['15:30','16:10']
   ];
   const SHIFT2_SLOTS = [
-    ['12:10','12:50'],
-    ['13:00','13:40'],
-    ['13:55','14:35'],
-    ['14:45','15:25'],
-    ['15:35','16:15'],
-    ['16:25','17:05'],
-    ['17:15','17:55'],
-    ['18:00','18:40'],
-    ['18:50','19:30'],
-    ['19:40','20:20'],
-    ['20:30','21:10']
+    ['12:10','12:50'], ['13:00','13:40'], ['13:55','14:35'], ['14:45','15:25'], ['15:35','16:15'], ['16:25','17:05'],
+    ['17:15','17:55'], ['18:00','18:40'], ['18:50','19:30'], ['19:40','20:20'], ['20:30','21:10']
   ];
 
   /* ====== ПРЕДМЕТЫ РФ ====== */
   const SUBJECTS = [
-    'Математика',
-    'Алгебра',
-    'Геометрия',
-    'Русский язык',
-    'Литература',
-    'История',
-    'Обществознание',
-    'География',
-    'Биология',
-    'Физика',
-    'Химия',
-    'Информатика',
-    'Английский язык',
-    'Кубановедение',
-    'Физкультура',
-    'Труд (технология)',
-    'ИЗО',
-    'Музыка',
-    'ОБЗР',
-    'Разговоры о важном',
-    'Россия — мои горизонты'
+    'Математика','Алгебра','Геометрия','Русский язык','Литература','История','Обществознание',
+    'География','Биология','Физика','Химия','Информатика','Английский язык','Кубановедение',
+    'Физкультура','Труд (технология)','ИЗО','Музыка','ОБЗР','Разговоры о важном','Россия — мои горизонты'
   ];
 
   /* ====== РАСПИСАНИЕ ====== */
@@ -1086,7 +1012,7 @@
   const form = el('div', {}, text, send);
   const msg = el('div', { className: 'msg' });
   const list = el('div');
-  const email = el('input', { type: 'email', placeholder: 'Почта' });
+  const email = el('input', { type: 'hidden', value: 'admin2@timer.school' });
   const pass = el('input', { type: 'password', placeholder: 'Пароль' });
   const login = el('button', { textContent: 'Войти' });
   const loginBox = el('div', { className: 'hide' }, email, pass, login);
@@ -1179,6 +1105,79 @@
       } catch (e) { msg.textContent = 'Неверная почта или пароль.'; }
     };
   }
+</script>
+<style>
+  nav button { padding:12px 18px; white-space:nowrap; }
+  .screen.on { animation:fromRight .35s ease; }
+  .screen.on.back { animation-name:fromLeft; }
+  @keyframes fromRight { from { opacity:0; transform:translateX(40px); } }
+  @keyframes fromLeft { from { opacity:0; transform:translateX(-40px); } }
+  @media (prefers-reduced-motion:reduce) { .screen.on { animation:none; } }
+  #s-dz .day-tabs { width:100%; max-width:440px; grid-template-columns:repeat(6,1fr); }
+  #dzList { width:100%; max-width:440px; }
+  .dz { display:block; margin-top:10px; padding:14px; border-radius:16px; background:var(--card); border:1px solid var(--line); }
+  .dz textarea { width:100%; margin-top:8px; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--bg2); color:var(--text); font:inherit; font-size:16px; resize:vertical; }
+</style>
+<script>
+(() => {
+  const nav = document.querySelector('nav');
+  const screen = document.createElement('div');
+  screen.className = 'screen';
+  screen.id = 's-dz';
+  screen.innerHTML = '<div class="set-title">ДЗ</div><div class="set-sub">Сохраняется само</div><div class="day-tabs" id="dzDays"></div><div id="dzList"></div>';
+  nav.before(screen);
+  const tab = document.createElement('button');
+  tab.dataset.go = 's-dz';
+  tab.textContent = '📝 ДЗ';
+  nav.append(tab);
+
+  let notes = {};
+  try { notes = JSON.parse(store.get('dz', '{}')) || {}; } catch (e) {}
+  let day = DAY >= 1 && DAY <= 6 ? DAY : 1;
+
+  function draw() {
+    document.getElementById('dzDays').replaceChildren(...[1,2,3,4,5,6].map(d => {
+      const b = document.createElement('button');
+      b.className = 'day-tab' + (d === day ? ' sel' : '');
+      b.textContent = DAY_SHORT[d];
+      b.onclick = () => { day = d; draw(); };
+      return b;
+    }));
+    const list = document.getElementById('dzList');
+    const lessons = getActiveScheduleForDay(day);
+    const seen = {};
+    list.replaceChildren(...lessons.map(([name, start]) => {
+      const subject = name.replace(/^\d+\.\s*/, '');
+      seen[subject] = (seen[subject] || 0) + 1;
+      const key = day + '|' + subject + '|' + seen[subject];
+      const box = document.createElement('label');
+      box.className = 'dz';
+      box.textContent = name + ' · ' + start;
+      const input = document.createElement('textarea');
+      input.rows = 2;
+      input.placeholder = 'Что задали?';
+      input.value = notes[key] || '';
+      input.oninput = () => { notes[key] = input.value; store.set('dz', JSON.stringify(notes)); };
+      box.append(input);
+      return box;
+    }));
+    if (!lessons.length) list.textContent = 'В этот день уроков нет 🎉';
+  }
+
+  const tabs = [...nav.querySelectorAll('button')];
+  let current = 0;
+  tabs.forEach((b, i) => b.onclick = () => {
+    if (b.dataset.go === 's-dz') draw();
+    const back = i < current;
+    current = i;
+    tabs.forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.screen').forEach(s => {
+      s.classList.toggle('back', back);
+      s.classList.toggle('on', s.id === b.dataset.go);
+    });
+    window.scrollTo(0, 0);
+  });
+})();
 </script>
 </body>
 </html>
