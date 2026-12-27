@@ -7,37 +7,37 @@
 <title>Таймер школы</title>
 <style>
   :root, [data-theme="dark"] {
-    --bg1:#0d0f1a; --bg2:#151a2e; --glow:#1c2340; --card:rgba(255,255,255,.05);
-    --text:#e8ebf7; --muted:#8a92b2; --lesson:#7c9cff; --break:#6ee7b7; --warn:#ff8fa3;
-    --line:rgba(255,255,255,.07); --nav:rgba(20,24,42,.8); --accent:#7c9cff;
+    --bg1:#0d0f1a; --bg2:#151a2e; --glow:#1c2340; --card:rgba(255,255,255,.08);
+    --text:#e8ebf7; --muted:#a3abcc; --lesson:#7c9cff; --break:#6ee7b7; --warn:#ff8fa3;
+    --line:rgba(255,255,255,.18); --nav:rgba(20,24,42,.8); --accent:#7c9cff;
   }
   [data-theme="white"] {
     --bg1:#f4f6fb; --bg2:#e6ebf5; --glow:#ffffff; --card:rgba(255,255,255,.75);
-    --text:#1b2033; --muted:#6b7390; --lesson:#4d6bff; --break:#12b886; --warn:#f0506e;
-    --line:rgba(0,0,0,.08); --nav:rgba(255,255,255,.85); --accent:#4d6bff;
+    --text:#1b2033; --muted:#5c647f; --lesson:#4d6bff; --break:#12b886; --warn:#f0506e;
+    --line:rgba(0,0,0,.15); --nav:rgba(255,255,255,.85); --accent:#4d6bff;
   }
   [data-theme="blue"] {
-    --bg1:#06142e; --bg2:#0b2a5c; --glow:#13408a; --card:rgba(255,255,255,.07);
-    --text:#e6f0ff; --muted:#88a6d6; --lesson:#5ec8ff; --break:#7dffd0; --warn:#ff9fb0;
-    --line:rgba(255,255,255,.1); --nav:rgba(8,30,70,.85); --accent:#5ec8ff;
+    --bg1:#06142e; --bg2:#0b2a5c; --glow:#13408a; --card:rgba(255,255,255,.09);
+    --text:#e6f0ff; --muted:#a3bfe8; --lesson:#5ec8ff; --break:#7dffd0; --warn:#ff9fb0;
+    --line:rgba(255,255,255,.2); --nav:rgba(8,30,70,.85); --accent:#5ec8ff;
   }
   [data-theme="red"] {
-    --bg1:#1a0509; --bg2:#33080f; --glow:#5a0f1a; --card:rgba(255,255,255,.06);
-    --text:#ffeaec; --muted:#c98a92; --lesson:#ff6b7d; --break:#ffc58a; --warn:#ffe14d;
-    --line:rgba(255,255,255,.09); --nav:rgba(45,8,14,.85); --accent:#ff6b7d;
+    --bg1:#1a0509; --bg2:#33080f; --glow:#5a0f1a; --card:rgba(255,255,255,.08);
+    --text:#ffeaec; --muted:#dba6ad; --lesson:#ff6b7d; --break:#ffc58a; --warn:#ffe14d;
+    --line:rgba(255,255,255,.18); --nav:rgba(45,8,14,.85); --accent:#ff6b7d;
   }
   [data-theme="yellow"] {
-    --bg1:#1b1603; --bg2:#33290a; --glow:#5c4a0e; --card:rgba(255,255,255,.06);
-    --text:#fff7d6; --muted:#c9b877; --lesson:#ffd43b; --break:#a9e34b; --warn:#ff8a5c;
-    --line:rgba(255,255,255,.09); --nav:rgba(45,36,8,.85); --accent:#ffd43b;
+    --bg1:#1b1603; --bg2:#33290a; --glow:#5c4a0e; --card:rgba(255,255,255,.08);
+    --text:#fff7d6; --muted:#ddcd90; --lesson:#ffd43b; --break:#a9e34b; --warn:#ff8a5c;
+    --line:rgba(255,255,255,.18); --nav:rgba(45,36,8,.85); --accent:#ffd43b;
   }
   [data-theme="admin"] {
-    --bg1:#07030f; --bg2:#14082b; --glow:#3b1478; --card:rgba(255,255,255,.06);
-    --text:#f3eaff; --muted:#a58fd0; --lesson:#c77dff; --break:#00f5d4; --warn:#ff5ecf;
-    --line:rgba(199,125,255,.25); --nav:rgba(20,8,43,.85); --accent:#c77dff;
+    --bg1:#1a0f35; --bg2:#2c1a55; --glow:#5a2ab0; --card:rgba(255,255,255,.1);
+    --text:#f8f2ff; --muted:#cdbbf2; --lesson:#d499ff; --break:#00f5d4; --warn:#ff5ecf;
+    --line:rgba(199,125,255,.45); --nav:rgba(40,22,78,.9); --accent:#d499ff;
   }
-  [data-theme="admin"] .card { box-shadow:0 0 40px rgba(199,125,255,.25), 0 20px 60px rgba(0,0,0,.5); animation:neon 4s ease-in-out infinite; }
-  @keyframes neon { 50% { box-shadow:0 0 70px rgba(0,245,212,.3), 0 20px 60px rgba(0,0,0,.5); } }
+  [data-theme="admin"] .card { box-shadow:0 0 40px rgba(199,125,255,.25), 0 20px 60px rgba(0,0,0,.3); animation:neon 4s ease-in-out infinite; }
+  @keyframes neon { 50% { box-shadow:0 0 70px rgba(0,245,212,.3), 0 20px 60px rgba(0,0,0,.3); } }
 
   * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
   html, body { height:100%; }
@@ -74,10 +74,10 @@
   .next { color:var(--muted); font-size:15px; }
   .next b { color:var(--text); font-weight:500; }
   .list { width:100%; max-width:440px; margin-top:20px; display:grid; gap:8px; }
-  .row { display:flex; justify-content:space-between; gap:10px; padding:12px 18px; border-radius:16px; background:var(--card); color:var(--muted); transition:all .4s; font-variant-numeric:tabular-nums; }
+  .row { display:flex; justify-content:space-between; gap:10px; padding:12px 18px; border-radius:16px; border:1px solid var(--accent); background:var(--card); color:var(--text); transition:all .4s; font-variant-numeric:tabular-nums; }
   .row span:last-child { white-space:nowrap; }
-  .row.active { background:color-mix(in srgb, var(--accent) 20%, transparent); color:var(--text); transform:scale(1.02); }
-  .row.done { opacity:.35; }
+  .row.active { border-width:2px; background:color-mix(in srgb, var(--accent) 30%, transparent); transform:scale(1.02); }
+  .row.done { opacity:.65; }
   .warning { color:#ff4d4d; font-size:12px; font-weight:600; text-align:center; margin-top:12px; }
 
   .set-title { font-size:28px; font-weight:500; margin-bottom:6px; }
@@ -241,7 +241,7 @@
     ['blue','Синяя','linear-gradient(135deg,#06142e,#5ec8ff)'],
     ['red','Красная','linear-gradient(135deg,#33080f,#ff6b7d)'],
     ['yellow','Жёлтая','linear-gradient(135deg,#33290a,#ffd43b)'],
-    ['admin','Админская','linear-gradient(135deg,#14082b,#c77dff,#00f5d4)'],
+    ['admin','Админская','linear-gradient(135deg,#2c1a55,#d499ff,#00f5d4)'],
   ];
 
   const $ = id => document.getElementById(id);
@@ -284,7 +284,7 @@
     if (hash === ADMIN_HASH) {
       isAdmin = true; store.set('admin','1');
       $('adminMsg').textContent = '';
-      applyTheme('admin');
+      applyTheme(document.documentElement.getAttribute('data-theme'));
     } else {
       $('adminMsg').textContent = 'Неверный код, бро';
     }
@@ -379,7 +379,7 @@
 
   function showExtras() {
     const photo = store.get('photo',''), text = store.get('note','');
-    const shade = document.documentElement.dataset.theme === 'white' ? 'rgba(255,255,255,.5)' : 'rgba(0,0,0,.45)';
+    const shade = document.documentElement.dataset.theme === 'white' ? 'rgba(255,255,255,.5)' : 'rgba(0,0,0,.3)';
     $('bgPhoto').style.backgroundImage = photo ? `linear-gradient(${shade},${shade}),url("${photo}")` : '';
     $('bgPhoto').classList.toggle('hide', !(isAdmin && photo));
     $('note').textContent = '📢 ' + text;
