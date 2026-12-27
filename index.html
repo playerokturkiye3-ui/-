@@ -263,6 +263,7 @@
       <option value="7">7 уроков</option>
       <option value="8">8 уроков</option>
       <option value="9">9 уроков</option>
+      <option value="10">10 уроков</option>
     </select>
     <div id="myLessonFields"></div>
     <button class="save-schedule" id="saveMySchedule">💾 Сохранить этот день</button>
@@ -361,7 +362,7 @@
   function isValidScheduleArray(arr) {
     return (
       Array.isArray(arr) &&
-      arr.length <= 9 &&
+      arr.length <= 10 &&
       arr.every(item =>
         Array.isArray(item) &&
         item.length === 3 &&
@@ -389,7 +390,6 @@
     CUSTOM_WEEK = {};
   }
 
-  // Поддержка старого сохранённого одиночного расписания (mySchedule)
   let LEGACY_SCHEDULE = null;
   try {
     const savedOld = JSON.parse(store.get('mySchedule', 'null'));
