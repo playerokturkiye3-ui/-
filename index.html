@@ -125,6 +125,30 @@
   .msg { margin-top:8px; font-size:14px; color:var(--muted); min-height:18px; }
   .hide { display:none !important; }
 
+  /* ====== РЕДАКТОР СВОЕГО РАСПИСАНИЯ ====== */
+  .my-schedule-box {
+    width:100%; max-width:440px; margin-top:14px; padding:18px;
+    border-radius:20px; background:var(--card); border:1px solid var(--line);
+  }
+  .my-schedule-box h3 { font-size:19px; font-weight:500; margin-bottom:12px; }
+  .my-schedule-box label { display:block; color:var(--muted); font-size:14px; margin:12px 0 6px; }
+  .my-schedule-box input, .my-schedule-box select {
+    min-width:0; width:100%; padding:12px; border-radius:12px;
+    border:1px solid var(--line); background:var(--bg2); color:var(--text);
+    font-size:16px; outline:none;
+  }
+  .my-lesson { padding:12px; margin-top:12px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
+  .my-lesson-title { margin-bottom:8px; font-weight:600; }
+  .my-lesson-times { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .my-schedule-box .save-schedule, .my-schedule-box .reset-schedule {
+    width:100%; padding:13px; margin-top:12px; border:0; border-radius:12px;
+    background:var(--accent); color:var(--bg1); font-size:16px; cursor:pointer;
+  }
+  .my-schedule-box .reset-schedule {
+    background:transparent; border:1px solid var(--accent); color:var(--accent);
+  }
+  .my-schedule-message { min-height:20px; margin-top:10px; color:var(--muted); font-size:13px; }
+
   nav { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); display:flex; gap:8px; padding:8px; border-radius:26px; background:var(--nav); border:1px solid var(--line); backdrop-filter:blur(16px); box-shadow:0 10px 30px rgba(0,0,0,.35); z-index:10; margin-bottom:env(safe-area-inset-bottom); }
   nav button { border:none; background:transparent; color:var(--muted); font-size:15px; padding:12px 26px; border-radius:20px; cursor:pointer; transition:all .3s; }
   nav button.on { background:color-mix(in srgb, var(--accent) 22%, transparent); color:var(--text); }
@@ -202,6 +226,27 @@
     <button id="adminBtn">Войти</button>
     <div class="msg" id="adminMsg"></div>
   </div>
+
+  <button class="promo-btn" id="myScheduleBtn">📚 Моё расписание</button>
+  <div class="my-schedule-box hide" id="myScheduleBox">
+    <h3>📚 Настройка расписания</h3>
+    <label for="lessonCount">Сколько уроков сегодня?</label>
+    <select id="lessonCount">
+      <option value="1">1 урок</option>
+      <option value="2">2 урока</option>
+      <option value="3">3 урока</option>
+      <option value="4">4 урока</option>
+      <option value="5">5 уроков</option>
+      <option value="6">6 уроков</option>
+      <option value="7">7 уроков</option>
+      <option value="8">8 уроков</option>
+      <option value="9">9 уроков</option>
+    </select>
+    <div id="myLessonFields"></div>
+    <button class="save-schedule" id="saveMySchedule">💾 Сохранить расписание</button>
+    <button class="reset-schedule" id="resetMySchedule">↩ Вернуть стандартное расписание</button>
+    <div class="my-schedule-message" id="myScheduleMessage"></div>
+  </div>
 </div>
 
 <button class="exit-admin hide" id="exitAdmin">🚪 Выйти из админа</button>
@@ -236,7 +281,8 @@
 
   const store = {
     get:(k,d)=>{ try{ return localStorage.getItem(k) ?? d; }catch(e){ return d; } },
-    set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} }
+    set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} },
+    remove:(k)=>{ try{ localStorage.removeItem(k); }catch(e){} }
   };
 
   /* ====== РАСПИСАНИЕ ====== */
@@ -262,7 +308,7 @@
   const DAY = new Date().getDay();
   const SCHEDULE = SHIFT === '1'
     ? FIRST.map((time, i) => [`${i+1} урок`, ...time])
-    : (WEEK[DAY] || WEEK[1]).map((name, i) => name && [`${i}. ${name}`, ...TIMES[i]]).filter(Boolean);
+    : (WEEK[DAY] || WEEK[1]).map((name, i) => name && [`${i+1}. ${name}`, ...TIMES[i]]).filter(Boolean);
   setInterval(() => { if (new Date().getDay() !== DAY) location.reload(); }, 60000);
 
   const THEMES = [
@@ -278,12 +324,154 @@
   const pad = n => String(n).padStart(2,'0');
   const toSec = t => { const [h,m] = t.split(':').map(Number); return h*3600+m*60; };
   const fmt = s => { s=Math.max(0,s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+':'+pad(m):pad(m))+':'+pad(x); };
-  const L = SCHEDULE.map(([n,s,e]) => ({name:n, s:toSec(s), e:toSec(e), ss:s, es:e}));
+
+  /* ====== ЛИЧНОЕ РАСПИСАНИЕ ====== */
+  let CUSTOM_SCHEDULE = null;
+  try {
+    const savedSchedule = JSON.parse(store.get('mySchedule', 'null'));
+    if (
+      Array.isArray(savedSchedule) &&
+      savedSchedule.length >= 1 &&
+      savedSchedule.length <= 9 &&
+      savedSchedule.every(item =>
+        Array.isArray(item) &&
+        item.length === 3 &&
+        typeof item[0] === 'string' &&
+        typeof item[1] === 'string' &&
+        typeof item[2] === 'string' &&
+        /^\d{2}:\d{2}$/.test(item[1]) &&
+        /^\d{2}:\d{2}$/.test(item[2]) &&
+        item[1] < item[2]
+      )
+    ) {
+      CUSTOM_SCHEDULE = savedSchedule;
+    }
+  } catch (e) {
+    CUSTOM_SCHEDULE = null;
+  }
+
+  const ACTIVE_SCHEDULE = CUSTOM_SCHEDULE || SCHEDULE;
+  const L = ACTIVE_SCHEDULE.map(([n,s,e]) => ({
+    name:n, s:toSec(s), e:toSec(e), ss:s, es:e
+  }));
   let isAdmin = store.get('admin','0') === '1';
 
   /* ====== СМЕНА ====== */
   $('shiftBtn').textContent = SHIFT === '1' ? '🔁 Сделать 2 смену' : '🔁 Сделать 1 смену';
   $('shiftBtn').onclick = () => { store.set('shift', SHIFT === '1' ? '2' : '1'); location.reload(); };
+
+  /* ====== РЕДАКТОР СВОЕГО РАСПИСАНИЯ ====== */
+  const myScheduleBtn = $('myScheduleBtn');
+  const myScheduleBox = $('myScheduleBox');
+  const lessonCount = $('lessonCount');
+  const myLessonFields = $('myLessonFields');
+
+  function defaultLessonTime(index) {
+    const startMinutes = 8 * 60 + index * 50;
+    const endMinutes = startMinutes + 40;
+    return [
+      `${pad(Math.floor(startMinutes / 60))}:${pad(startMinutes % 60)}`,
+      `${pad(Math.floor(endMinutes / 60))}:${pad(endMinutes % 60)}`
+    ];
+  }
+
+  function renderMyLessons() {
+    const count = Number(lessonCount.value);
+    myLessonFields.innerHTML = '';
+
+    for (let i = 0; i < count; i++) {
+      const saved = CUSTOM_SCHEDULE && CUSTOM_SCHEDULE[i];
+      const times = saved ? [saved[1], saved[2]] : defaultLessonTime(i);
+
+      const lesson = document.createElement('div');
+      lesson.className = 'my-lesson';
+
+      const title = document.createElement('div');
+      title.className = 'my-lesson-title';
+      title.textContent = `${i + 1} урок`;
+
+      const nameLabel = document.createElement('label');
+      nameLabel.textContent = 'Название урока';
+
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.className = 'my-lesson-name';
+      nameInput.maxLength = 45;
+      nameInput.placeholder = `${i + 1} урок`;
+      nameInput.value = saved ? saved[0] : `${i + 1} урок`;
+
+      const timeLabel = document.createElement('label');
+      timeLabel.textContent = 'Время начала и окончания';
+
+      const timesBox = document.createElement('div');
+      timesBox.className = 'my-lesson-times';
+
+      const startInput = document.createElement('input');
+      startInput.type = 'time';
+      startInput.className = 'my-lesson-start';
+      startInput.value = times[0];
+
+      const endInput = document.createElement('input');
+      endInput.type = 'time';
+      endInput.className = 'my-lesson-end';
+      endInput.value = times[1];
+
+      timesBox.append(startInput, endInput);
+      lesson.append(title, nameLabel, nameInput, timeLabel, timesBox);
+      myLessonFields.appendChild(lesson);
+    }
+  }
+
+  myScheduleBtn.onclick = () => {
+    myScheduleBox.classList.toggle('hide');
+
+    if (!myScheduleBox.classList.contains('hide')) {
+      lessonCount.value = String(
+        CUSTOM_SCHEDULE ? CUSTOM_SCHEDULE.length : Math.max(1, SCHEDULE.length)
+      );
+      renderMyLessons();
+      myScheduleBox.scrollIntoView({ behavior:'smooth', block:'start' });
+    }
+  };
+
+  lessonCount.onchange = renderMyLessons;
+
+  $('saveMySchedule').onclick = () => {
+    const rows = [...myLessonFields.querySelectorAll('.my-lesson')];
+    const result = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const name = rows[i].querySelector('.my-lesson-name').value.trim();
+      const start = rows[i].querySelector('.my-lesson-start').value;
+      const end = rows[i].querySelector('.my-lesson-end').value;
+
+      if (!name || !start || !end) {
+        $('myScheduleMessage').textContent = `Заполни название и время ${i + 1} урока.`;
+        return;
+      }
+
+      if (start >= end) {
+        $('myScheduleMessage').textContent = `Проверь время ${i + 1} урока: окончание должно быть позже начала.`;
+        return;
+      }
+
+      if (i > 0 && start < result[i - 1][2]) {
+        $('myScheduleMessage').textContent = `Урок ${i + 1} начинается раньше окончания предыдущего.`;
+        return;
+      }
+
+      result.push([name, start, end]);
+    }
+
+    store.set('mySchedule', JSON.stringify(result));
+    $('myScheduleMessage').textContent = 'Расписание сохранено! Перезапускаю таймер...';
+    setTimeout(() => location.reload(), 600);
+  };
+
+  $('resetMySchedule').onclick = () => {
+    store.remove('mySchedule');
+    location.reload();
+  };
 
   /* ====== ТЕМЫ ====== */
   function applyTheme(name) {
