@@ -1050,5 +1050,135 @@
   tick();
   setInterval(tick, 1000);
 </script>
+<script type="module">
+  /* ====== ПОДДЕРЖКА И ГЛАВНЫЙ АДМИН ====== */
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+  import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut }
+    from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+  import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, query, where, onSnapshot }
+    from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+  // ====== ВСТАВЬ СВОИ ДАННЫЕ ИЗ FIREBASE ======
+  const firebaseConfig = {
+    apiKey: 'ВСТАВЬ',
+    authDomain: 'ВСТАВЬ',
+    projectId: 'ВСТАВЬ',
+    appId: 'ВСТАВЬ'
+  };
+  const OWNER_UID = 'ВСТАВЬ_UID_ГЛАВНОГО_АДМИНА';
+
+  const el = (tag, props = {}, ...kids) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...kids);
+    return node;
+  };
+
+  document.head.append(el('style', { textContent: `
+    .sup textarea, .sup input { width:100%; padding:12px; margin-top:8px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); color:var(--text); font-size:16px; }
+    .sup button { width:100%; margin-top:8px; padding:12px; border:0; border-radius:12px; background:var(--accent); color:var(--bg1); font-size:15px; cursor:pointer; }
+    .ticket { margin-top:12px; padding:12px; border:1px solid var(--line); border-radius:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .ticket small { display:block; color:var(--muted); margin-top:6px; }
+  ` }));
+
+  const title = el('h3', { textContent: '💬 Поддержка' });
+  const text = el('textarea', { rows: 3, maxLength: 500, placeholder: 'Что не работает?' });
+  const send = el('button', { textContent: 'Отправить' });
+  const form = el('div', {}, text, send);
+  const msg = el('div', { className: 'msg' });
+  const list = el('div');
+  const email = el('input', { type: 'email', placeholder: 'Почта' });
+  const pass = el('input', { type: 'password', placeholder: 'Пароль' });
+  const login = el('button', { textContent: 'Войти' });
+  const loginBox = el('div', { className: 'hide' }, email, pass, login);
+  const ownerBtn = el('button', { textContent: '👑 Главный админ' });
+
+  document.getElementById('s-settings').append(
+    el('div', { className: 'admin-box sup' }, title, form, msg, list, ownerBtn, loginBox)
+  );
+
+  if (firebaseConfig.apiKey === 'ВСТАВЬ') {
+    msg.textContent = 'Поддержка ещё не настроена.';
+    form.classList.add('hide');
+    ownerBtn.classList.add('hide');
+  } else {
+    start();
+  }
+
+  function start() {
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const tickets = collection(db, 'tickets');
+    let stop = null;
+    let isOwner = false;
+    const fail = () => { msg.textContent = 'Не получилось. Проверь интернет и попробуй ещё раз.'; };
+
+    onAuthStateChanged(auth, user => {
+      if (stop) { stop(); stop = null; }
+      list.replaceChildren();
+      if (!user) { signInAnonymously(auth).catch(fail); return; }
+
+      isOwner = user.uid === OWNER_UID;
+      title.textContent = isOwner ? '👑 Сообщения в поддержку' : '💬 Поддержка';
+      form.classList.toggle('hide', isOwner);
+      ownerBtn.textContent = isOwner ? 'Выйти из главного админа' : '👑 Главный админ';
+      loginBox.classList.add('hide');
+
+      const q = isOwner ? tickets : query(tickets, where('uid', '==', user.uid));
+      stop = onSnapshot(q, snap => render(snap.docs), fail);
+    });
+
+    function render(docs) {
+      const drafts = {};
+      list.querySelectorAll('textarea').forEach(t => { drafts[t.dataset.id] = t.value; });
+      docs.sort((a, b) => b.data().created - a.data().created);
+      list.replaceChildren(...docs.map(d => {
+        const t = d.data();
+        const card = el('div', { className: 'ticket' }, t.text,
+          el('small', { textContent: new Date(t.created).toLocaleString('ru-RU') }),
+          el('small', { textContent: t.reply ? '👑 Ответ: ' + t.reply : '⏳ Ждёт ответа' }));
+        if (isOwner) {
+          const answer = el('textarea', { rows: 2, maxLength: 500, placeholder: 'Ответ', value: drafts[d.id] ?? t.reply });
+          answer.dataset.id = d.id;
+          const reply = el('button', { textContent: 'Ответить' });
+          reply.onclick = () => updateDoc(doc(db, 'tickets', d.id), { reply: answer.value.trim() }).catch(fail);
+          const del = el('button', { textContent: 'Удалить' });
+          del.onclick = () => deleteDoc(doc(db, 'tickets', d.id)).catch(fail);
+          card.append(answer, reply, del);
+        }
+        return card;
+      }));
+    }
+
+    send.onclick = async () => {
+      const value = text.value.trim();
+      if (!value || !auth.currentUser) return;
+      send.disabled = true;
+      try {
+        await addDoc(tickets, { uid: auth.currentUser.uid, text: value, reply: '', created: Date.now() });
+        text.value = '';
+        msg.textContent = 'Отправлено! Ответ появится здесь.';
+      } catch (e) { fail(); }
+      send.disabled = false;
+    };
+
+    ownerBtn.onclick = () => {
+      if (isOwner) signOut(auth);
+      else loginBox.classList.toggle('hide');
+    };
+
+    login.onclick = async () => {
+      try {
+        const { user } = await signInWithEmailAndPassword(auth, email.value.trim(), pass.value);
+        pass.value = '';
+        msg.textContent = '';
+        if (user.uid === OWNER_UID && localStorage.getItem('admin') !== '1') {
+          localStorage.setItem('admin', '1');
+          location.reload();
+        }
+      } catch (e) { msg.textContent = 'Неверная почта или пароль.'; }
+    };
+  }
+</script>
 </body>
 </html>
