@@ -125,12 +125,26 @@
   .msg { margin-top:8px; font-size:14px; color:var(--muted); min-height:18px; }
   .hide { display:none !important; }
 
-  /* ====== РЕДАКТОР СВОЕГО РАСПИСАНИЯ ====== */
+  /* ====== РЕДАКТОР СВОЕГО РАСПИСАНИЯ НА НЕДЕЛЮ ====== */
   .my-schedule-box {
     width:100%; max-width:440px; margin-top:14px; padding:18px;
     border-radius:20px; background:var(--card); border:1px solid var(--line);
   }
   .my-schedule-box h3 { font-size:19px; font-weight:500; margin-bottom:12px; }
+  .day-tabs {
+    display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:10px;
+  }
+  .day-tab {
+    padding:9px 0; border-radius:10px; border:1px solid var(--line);
+    background:var(--bg2); color:var(--muted); font-size:13px; font-weight:600;
+    cursor:pointer; transition:all .2s;
+  }
+  .day-tab.sel {
+    background:var(--accent); color:var(--bg1); border-color:var(--accent);
+  }
+  .day-tab.has-custom:not(.sel) {
+    border-color:var(--accent); color:var(--text);
+  }
   .my-schedule-box label { display:block; color:var(--muted); font-size:14px; margin:12px 0 6px; }
   .my-schedule-box input, .my-schedule-box select {
     min-width:0; width:100%; padding:12px; border-radius:12px;
@@ -147,7 +161,12 @@
   .my-schedule-box .reset-schedule {
     background:transparent; border:1px solid var(--accent); color:var(--accent);
   }
+  .my-schedule-box .reset-all {
+    width:100%; padding:10px; margin-top:8px; border:1px dashed var(--line); border-radius:12px;
+    background:transparent; color:var(--muted); font-size:13px; cursor:pointer;
+  }
   .my-schedule-message { min-height:20px; margin-top:10px; color:var(--muted); font-size:13px; }
+  .day-status-note { font-size:12px; color:var(--muted); margin-bottom:4px; }
 
   nav { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); display:flex; gap:8px; padding:8px; border-radius:26px; background:var(--nav); border:1px solid var(--line); backdrop-filter:blur(16px); box-shadow:0 10px 30px rgba(0,0,0,.35); z-index:10; margin-bottom:env(safe-area-inset-bottom); }
   nav button { border:none; background:transparent; color:var(--muted); font-size:15px; padding:12px 26px; border-radius:20px; cursor:pointer; transition:all .3s; }
@@ -229,9 +248,12 @@
 
   <button class="promo-btn" id="myScheduleBtn">📚 Моё расписание</button>
   <div class="my-schedule-box hide" id="myScheduleBox">
-    <h3>📚 Настройка расписания</h3>
-    <label for="lessonCount">Сколько уроков сегодня?</label>
+    <h3>📚 Расписание на неделю</h3>
+    <div class="day-tabs" id="dayTabs"></div>
+    <div class="day-status-note" id="dayStatusNote"></div>
+    <label for="lessonCount">Сколько уроков в этот день?</label>
     <select id="lessonCount">
+      <option value="0">Выходной (нет уроков)</option>
       <option value="1">1 урок</option>
       <option value="2">2 урока</option>
       <option value="3">3 урока</option>
@@ -243,8 +265,9 @@
       <option value="9">9 уроков</option>
     </select>
     <div id="myLessonFields"></div>
-    <button class="save-schedule" id="saveMySchedule">💾 Сохранить расписание</button>
-    <button class="reset-schedule" id="resetMySchedule">↩ Вернуть стандартное расписание</button>
+    <button class="save-schedule" id="saveMySchedule">💾 Сохранить этот день</button>
+    <button class="reset-schedule" id="resetMySchedule">↩ Сбросить этот день</button>
+    <button class="reset-all" id="resetAllSchedule">🗑 Сбросить всю неделю к стандарту</button>
     <div class="my-schedule-message" id="myScheduleMessage"></div>
   </div>
 </div>
@@ -306,9 +329,14 @@
   };
   const SHIFT = store.get('shift','2');
   const DAY = new Date().getDay();
-  const SCHEDULE = SHIFT === '1'
-    ? FIRST.map((time, i) => [`${i+1} урок`, ...time])
-    : (WEEK[DAY] || WEEK[1]).map((name, i) => name && [`${i+1}. ${name}`, ...TIMES[i]]).filter(Boolean);
+
+  function getDefaultSchedule(day) {
+    if (day === 0 || day === 6) return [];
+    if (SHIFT === '1') return FIRST.map((time, i) => [`${i+1} урок`, ...time]);
+    return (WEEK[day] || WEEK[1]).map((name, i) => name && [`${i+1}. ${name}`, ...TIMES[i]]).filter(Boolean);
+  }
+
+  const SCHEDULE = getDefaultSchedule(DAY);
   setInterval(() => { if (new Date().getDay() !== DAY) location.reload(); }, 60000);
 
   const THEMES = [
@@ -325,15 +353,16 @@
   const toSec = t => { const [h,m] = t.split(':').map(Number); return h*3600+m*60; };
   const fmt = s => { s=Math.max(0,s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+':'+pad(m):pad(m))+':'+pad(x); };
 
-  /* ====== ЛИЧНОЕ РАСПИСАНИЕ ====== */
-  let CUSTOM_SCHEDULE = null;
-  try {
-    const savedSchedule = JSON.parse(store.get('mySchedule', 'null'));
-    if (
-      Array.isArray(savedSchedule) &&
-      savedSchedule.length >= 1 &&
-      savedSchedule.length <= 9 &&
-      savedSchedule.every(item =>
+  /* ====== ЛИЧНОЕ РАСПИСАНИЕ НА НЕДЕЛЮ ====== */
+  const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+  const DAY_SHORT = { 1:'Пн', 2:'Вт', 3:'Ср', 4:'Чт', 5:'Пт', 6:'Сб', 0:'Вс' };
+  const DAY_FULL = { 1:'Понедельник', 2:'Вторник', 3:'Среда', 4:'Четверг', 5:'Пятница', 6:'Суббота', 0:'Воскресенье' };
+
+  function isValidScheduleArray(arr) {
+    return (
+      Array.isArray(arr) &&
+      arr.length <= 9 &&
+      arr.every(item =>
         Array.isArray(item) &&
         item.length === 3 &&
         typeof item[0] === 'string' &&
@@ -343,14 +372,39 @@
         /^\d{2}:\d{2}$/.test(item[2]) &&
         item[1] < item[2]
       )
-    ) {
-      CUSTOM_SCHEDULE = savedSchedule;
-    }
-  } catch (e) {
-    CUSTOM_SCHEDULE = null;
+    );
   }
 
-  const ACTIVE_SCHEDULE = CUSTOM_SCHEDULE || SCHEDULE;
+  let CUSTOM_WEEK = {};
+  try {
+    const savedWeek = JSON.parse(store.get('myWeekSchedule', '{}'));
+    if (savedWeek && typeof savedWeek === 'object' && !Array.isArray(savedWeek)) {
+      for (const [k, v] of Object.entries(savedWeek)) {
+        if (/^[0-6]$/.test(k) && isValidScheduleArray(v)) {
+          CUSTOM_WEEK[k] = v;
+        }
+      }
+    }
+  } catch (e) {
+    CUSTOM_WEEK = {};
+  }
+
+  // Поддержка старого сохранённого одиночного расписания (mySchedule)
+  let LEGACY_SCHEDULE = null;
+  try {
+    const savedOld = JSON.parse(store.get('mySchedule', 'null'));
+    if (isValidScheduleArray(savedOld) && savedOld.length >= 1) {
+      LEGACY_SCHEDULE = savedOld;
+    }
+  } catch (e) {
+    LEGACY_SCHEDULE = null;
+  }
+
+  const HAS_CUSTOM_TODAY = Object.prototype.hasOwnProperty.call(CUSTOM_WEEK, String(DAY));
+  const ACTIVE_SCHEDULE = HAS_CUSTOM_TODAY
+    ? CUSTOM_WEEK[String(DAY)]
+    : (LEGACY_SCHEDULE && DAY !== 0 && DAY !== 6 ? LEGACY_SCHEDULE : SCHEDULE);
+
   const L = ACTIVE_SCHEDULE.map(([n,s,e]) => ({
     name:n, s:toSec(s), e:toSec(e), ss:s, es:e
   }));
@@ -360,11 +414,19 @@
   $('shiftBtn').textContent = SHIFT === '1' ? '🔁 Сделать 2 смену' : '🔁 Сделать 1 смену';
   $('shiftBtn').onclick = () => { store.set('shift', SHIFT === '1' ? '2' : '1'); location.reload(); };
 
-  /* ====== РЕДАКТОР СВОЕГО РАСПИСАНИЯ ====== */
+  /* ====== РЕДАКТОР СВОЕГО РАСПИСАНИЯ НА НЕДЕЛЮ ====== */
   const myScheduleBtn = $('myScheduleBtn');
   const myScheduleBox = $('myScheduleBox');
+  const dayTabs = $('dayTabs');
+  const dayStatusNote = $('dayStatusNote');
   const lessonCount = $('lessonCount');
   const myLessonFields = $('myLessonFields');
+  let selectedDay = DAY;
+
+  function padTime(t) {
+    const [h, m] = t.split(':').map(Number);
+    return `${pad(h)}:${pad(m)}`;
+  }
 
   function defaultLessonTime(index) {
     const startMinutes = 8 * 60 + index * 50;
@@ -375,13 +437,50 @@
     ];
   }
 
-  function renderMyLessons() {
+  function getDayDataForEditor(day) {
+    const key = String(day);
+    if (Object.prototype.hasOwnProperty.call(CUSTOM_WEEK, key)) {
+      return { list: CUSTOM_WEEK[key], isCustom: true };
+    }
+    if (LEGACY_SCHEDULE && day !== 0 && day !== 6) {
+      return { list: LEGACY_SCHEDULE, isCustom: false };
+    }
+    return { list: getDefaultSchedule(day), isCustom: false };
+  }
+
+  function renderDayTabs() {
+    dayTabs.innerHTML = DAY_ORDER.map(d => {
+      const hasCustom = Object.prototype.hasOwnProperty.call(CUSTOM_WEEK, String(d));
+      const cls = ['day-tab'];
+      if (d === selectedDay) cls.push('sel');
+      if (hasCustom) cls.push('has-custom');
+      return `<button type="button" class="${cls.join(' ')}" data-day="${d}">${DAY_SHORT[d]}</button>`;
+    }).join('');
+    dayTabs.querySelectorAll('.day-tab').forEach(btn => {
+      btn.onclick = () => {
+        selectedDay = Number(btn.dataset.day);
+        $('myScheduleMessage').textContent = '';
+        loadSelectedDay();
+      };
+    });
+  }
+
+  function loadSelectedDay() {
+    renderDayTabs();
+    const { list, isCustom } = getDayDataForEditor(selectedDay);
+    dayStatusNote.textContent = `${DAY_FULL[selectedDay]}: ${isCustom ? 'своё расписание' : 'стандартное'}`;
+    lessonCount.value = String(list.length);
+    renderMyLessons(list);
+  }
+
+  function renderMyLessons(prefillList) {
     const count = Number(lessonCount.value);
+    const source = prefillList || getDayDataForEditor(selectedDay).list;
     myLessonFields.innerHTML = '';
 
     for (let i = 0; i < count; i++) {
-      const saved = CUSTOM_SCHEDULE && CUSTOM_SCHEDULE[i];
-      const times = saved ? [saved[1], saved[2]] : defaultLessonTime(i);
+      const saved = source && source[i];
+      const times = saved ? [padTime(saved[1]), padTime(saved[2])] : defaultLessonTime(i);
 
       const lesson = document.createElement('div');
       lesson.className = 'my-lesson';
@@ -426,49 +525,72 @@
     myScheduleBox.classList.toggle('hide');
 
     if (!myScheduleBox.classList.contains('hide')) {
-      lessonCount.value = String(
-        CUSTOM_SCHEDULE ? CUSTOM_SCHEDULE.length : Math.max(1, SCHEDULE.length)
-      );
-      renderMyLessons();
+      selectedDay = DAY;
+      $('myScheduleMessage').textContent = '';
+      loadSelectedDay();
       myScheduleBox.scrollIntoView({ behavior:'smooth', block:'start' });
     }
   };
 
-  lessonCount.onchange = renderMyLessons;
+  lessonCount.onchange = () => renderMyLessons();
 
   $('saveMySchedule').onclick = () => {
-    const rows = [...myLessonFields.querySelectorAll('.my-lesson')];
+    const count = Number(lessonCount.value);
     const result = [];
 
-    for (let i = 0; i < rows.length; i++) {
-      const name = rows[i].querySelector('.my-lesson-name').value.trim();
-      const start = rows[i].querySelector('.my-lesson-start').value;
-      const end = rows[i].querySelector('.my-lesson-end').value;
+    if (count > 0) {
+      const rows = [...myLessonFields.querySelectorAll('.my-lesson')];
+      for (let i = 0; i < rows.length; i++) {
+        const name = rows[i].querySelector('.my-lesson-name').value.trim();
+        const start = rows[i].querySelector('.my-lesson-start').value;
+        const end = rows[i].querySelector('.my-lesson-end').value;
 
-      if (!name || !start || !end) {
-        $('myScheduleMessage').textContent = `Заполни название и время ${i + 1} урока.`;
-        return;
+        if (!name || !start || !end) {
+          $('myScheduleMessage').textContent = `Заполни название и время ${i + 1} урока.`;
+          return;
+        }
+
+        if (start >= end) {
+          $('myScheduleMessage').textContent = `Проверь время ${i + 1} урока: окончание должно быть позже начала.`;
+          return;
+        }
+
+        if (i > 0 && start < result[i - 1][2]) {
+          $('myScheduleMessage').textContent = `Урок ${i + 1} начинается раньше окончания предыдущего.`;
+          return;
+        }
+
+        result.push([name, start, end]);
       }
-
-      if (start >= end) {
-        $('myScheduleMessage').textContent = `Проверь время ${i + 1} урока: окончание должно быть позже начала.`;
-        return;
-      }
-
-      if (i > 0 && start < result[i - 1][2]) {
-        $('myScheduleMessage').textContent = `Урок ${i + 1} начинается раньше окончания предыдущего.`;
-        return;
-      }
-
-      result.push([name, start, end]);
     }
 
-    store.set('mySchedule', JSON.stringify(result));
-    $('myScheduleMessage').textContent = 'Расписание сохранено! Перезапускаю таймер...';
-    setTimeout(() => location.reload(), 600);
+    CUSTOM_WEEK[String(selectedDay)] = result;
+    store.set('myWeekSchedule', JSON.stringify(CUSTOM_WEEK));
+    renderDayTabs();
+    dayStatusNote.textContent = `${DAY_FULL[selectedDay]}: своё расписание`;
+
+    if (selectedDay === DAY) {
+      $('myScheduleMessage').textContent = `${DAY_FULL[selectedDay]} сохранён! Перезапускаю таймер...`;
+      setTimeout(() => location.reload(), 600);
+    } else {
+      $('myScheduleMessage').textContent = `${DAY_FULL[selectedDay]} сохранён! Можно выбрать другой день.`;
+    }
   };
 
   $('resetMySchedule').onclick = () => {
+    delete CUSTOM_WEEK[String(selectedDay)];
+    store.set('myWeekSchedule', JSON.stringify(CUSTOM_WEEK));
+    if (selectedDay === DAY) {
+      $('myScheduleMessage').textContent = `${DAY_FULL[selectedDay]} сброшен! Перезапускаю таймер...`;
+      setTimeout(() => location.reload(), 500);
+    } else {
+      $('myScheduleMessage').textContent = `${DAY_FULL[selectedDay]} возвращён к стандарту.`;
+      loadSelectedDay();
+    }
+  };
+
+  $('resetAllSchedule').onclick = () => {
+    store.remove('myWeekSchedule');
     store.remove('mySchedule');
     location.reload();
   };
@@ -528,46 +650,47 @@
     $('date').textContent = now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
 
     let mode='lesson', status, title, range='', num, cap, next='', prog=0, active=-1, secLeft=99;
-    const cur = L.findIndex(l => t>=l.s && t<l.e);
+    const isDayOff = L.length === 0;
 
-    if (cur >= 0) {
-      const l = L[cur], n = L[cur+1];
-      active = cur; secLeft = l.e - t;
-      status='Идёт урок'; title=l.name;
-      range = `Начался в ${l.ss} · закончится в ${l.es}`;
-      num = fmt(l.e - t); cap='до конца урока';
-      prog = (t - l.s)/(l.e - l.s);
-      next = n ? `Потом перемена <b>${Math.round((n.s - l.e)/60)} мин</b>, дальше <b>${n.name}</b>` : 'Это последний урок на сегодня';
-    } else {
-      const nx = L.findIndex(l => t < l.s);
-      mode='break';
-      if (nx > 0) {
-        const p = L[nx-1], n = L[nx];
-        secLeft = n.s - t;
-        status='Перемена'; title='Отдыхаем';
-        range = `Перемена ${Math.round((n.s - p.e)/60)} мин · ${p.es} — ${n.ss}`;
-        num = fmt(n.s - t); cap='до начала урока';
-        prog = (t - p.e)/(n.s - p.e);
-        next = `Дальше: <b>${n.name}</b> в ${n.ss}`;
-      } else if (nx === 0) {
-        secLeft = L[0].s - t;
-        status='Ещё не начали'; title='Скоро уроки';
-        range = `Первый звонок в ${L[0].ss}`;
-        num = fmt(L[0].s - t); cap='до первого звонка';
-        next = `Первый: <b>${L[0].name}</b> в ${L[0].ss}`;
-      } else {
-        status='Всё'; title='Уроки закончились';
-        range = `Последний звонок был в ${L[L.length-1].es}`;
-        num='00:00'; cap='свобода'; prog=1;
-        next = 'Можно домой, бро';
-      }
-    }
-
-    const weekend = now.getDay() === 0 || now.getDay() === 6;
-    if (weekend) {
+    if (isDayOff) {
       mode='break'; active=-1; secLeft=99; prog=1;
       status='Выходной'; title='Сегодня нет уроков';
       range=''; num='00:00'; cap='отдыхай'; next='';
+    } else {
+      const cur = L.findIndex(l => t>=l.s && t<l.e);
+
+      if (cur >= 0) {
+        const l = L[cur], n = L[cur+1];
+        active = cur; secLeft = l.e - t;
+        status='Идёт урок'; title=l.name;
+        range = `Начался в ${l.ss} · закончится в ${l.es}`;
+        num = fmt(l.e - t); cap='до конца урока';
+        prog = (t - l.s)/(l.e - l.s);
+        next = n ? `Потом перемена <b>${Math.round((n.s - l.e)/60)} мин</b>, дальше <b>${n.name}</b>` : 'Это последний урок на сегодня';
+      } else {
+        const nx = L.findIndex(l => t < l.s);
+        mode='break';
+        if (nx > 0) {
+          const p = L[nx-1], n = L[nx];
+          secLeft = n.s - t;
+          status='Перемена'; title='Отдыхаем';
+          range = `Перемена ${Math.round((n.s - p.e)/60)} мин · ${p.es} — ${n.ss}`;
+          num = fmt(n.s - t); cap='до начала урока';
+          prog = (t - p.e)/(n.s - p.e);
+          next = `Дальше: <b>${n.name}</b> в ${n.ss}`;
+        } else if (nx === 0) {
+          secLeft = L[0].s - t;
+          status='Ещё не начали'; title='Скоро уроки';
+          range = `Первый звонок в ${L[0].ss}`;
+          num = fmt(L[0].s - t); cap='до первого звонка';
+          next = `Первый: <b>${L[0].name}</b> в ${L[0].ss}`;
+        } else {
+          status='Всё'; title='Уроки закончились';
+          range = `Последний звонок был в ${L[L.length-1].es}`;
+          num='00:00'; cap='свобода'; prog=1;
+          next = 'Можно домой, бро';
+        }
+      }
     }
 
     $('card').className = 'card ' + (mode==='lesson' ? 'lesson-mode' : 'break-mode');
@@ -581,7 +704,7 @@
     $('left').classList.toggle('pulse', secLeft<=10 && secLeft>0);
     L.forEach((l,i) => {
       $('r'+i).classList.toggle('active', i===active);
-      $('r'+i).classList.toggle('done', !weekend && t>=l.e);
+      $('r'+i).classList.toggle('done', !isDayOff && t>=l.e);
     });
   }
 
