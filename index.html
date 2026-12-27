@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#0d0f1a" id="themeColor">
 <title>Таймер школы</title>
 <style>
-  /* ====== ТЕМЫ ====== */
   :root, [data-theme="dark"] {
     --bg1:#0d0f1a; --bg2:#151a2e; --glow:#1c2340; --card:rgba(255,255,255,.05);
     --text:#e8ebf7; --muted:#8a92b2; --lesson:#7c9cff; --break:#6ee7b7; --warn:#ff8fa3;
@@ -32,39 +31,32 @@
     --text:#fff7d6; --muted:#c9b877; --lesson:#ffd43b; --break:#a9e34b; --warn:#ff8a5c;
     --line:rgba(255,255,255,.09); --nav:rgba(45,36,8,.85); --accent:#ffd43b;
   }
-  /* Тема только для админов */
   [data-theme="admin"] {
     --bg1:#07030f; --bg2:#14082b; --glow:#3b1478; --card:rgba(255,255,255,.06);
     --text:#f3eaff; --muted:#a58fd0; --lesson:#c77dff; --break:#00f5d4; --warn:#ff5ecf;
     --line:rgba(199,125,255,.25); --nav:rgba(20,8,43,.85); --accent:#c77dff;
   }
-  [data-theme="admin"] .card { box-shadow: 0 0 40px rgba(199,125,255,.25), 0 20px 60px rgba(0,0,0,.5); animation: neon 4s ease-in-out infinite; }
-  @keyframes neon { 50% { box-shadow: 0 0 70px rgba(0,245,212,.3), 0 20px 60px rgba(0,0,0,.5); } }
+  [data-theme="admin"] .card { box-shadow:0 0 40px rgba(199,125,255,.25), 0 20px 60px rgba(0,0,0,.5); animation:neon 4s ease-in-out infinite; }
+  @keyframes neon { 50% { box-shadow:0 0 70px rgba(0,245,212,.3), 0 20px 60px rgba(0,0,0,.5); } }
 
   * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
   html, body { height:100%; }
   body {
     font-family:-apple-system,'Segoe UI',Roboto,sans-serif; color:var(--text);
-    background: radial-gradient(1200px 700px at 20% -10%, var(--glow) 0%, transparent 60%),
-                linear-gradient(160deg, var(--bg1), var(--bg2));
-    background-attachment: fixed;
-    transition: background .6s, color .4s;
+    background:radial-gradient(1200px 700px at 20% -10%, var(--glow) 0%, transparent 60%),
+               linear-gradient(160deg, var(--bg1), var(--bg2));
+    background-attachment:fixed; transition:background .6s, color .4s;
   }
-  .screen { display:none; min-height:100%; padding:24px 16px 110px; flex-direction:column; align-items:center; animation: fade .5s ease; }
+  .screen { display:none; min-height:100%; padding:24px 16px 110px; flex-direction:column; align-items:center; animation:fade .5s ease; }
   .screen.on { display:flex; }
   @keyframes fade { from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
 
-  /* ====== ТАЙМЕР ====== */
   .brand { align-self:flex-start; font-size:22px; font-weight:600; letter-spacing:1px; margin-bottom:10px; color:#ff8a1f; -webkit-text-stroke:1px #fff; paint-order:stroke fill; text-shadow:0 0 18px rgba(255,138,31,.45); animation:glow 3s ease-in-out infinite; }
   @keyframes glow { 50% { opacity:.7; } }
   header { text-align:center; margin-bottom:16px; }
   .clock { font-size:52px; font-weight:200; letter-spacing:2px; font-variant-numeric:tabular-nums; }
   .date { color:var(--muted); font-size:15px; margin-top:4px; }
-  .card {
-    width:100%; max-width:440px; background:var(--card); border:1px solid var(--line);
-    border-radius:28px; padding:26px 22px; backdrop-filter:blur(14px); text-align:center;
-    box-shadow:0 20px 60px rgba(0,0,0,.25);
-  }
+  .card { width:100%; max-width:440px; background:var(--card); border:1px solid var(--line); border-radius:28px; padding:26px 22px; backdrop-filter:blur(14px); text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.25); }
   .status { font-size:14px; letter-spacing:3px; text-transform:uppercase; color:var(--muted); }
   .title { font-size:26px; margin:6px 0 4px; font-weight:500; }
   .range { color:var(--muted); font-size:15px; margin-bottom:16px; font-variant-numeric:tabular-nums; }
@@ -82,56 +74,38 @@
   .next { color:var(--muted); font-size:15px; }
   .next b { color:var(--text); font-weight:500; }
   .list { width:100%; max-width:440px; margin-top:20px; display:grid; gap:8px; }
-  .row { display:flex; justify-content:space-between; padding:12px 18px; border-radius:16px; background:var(--card); color:var(--muted); transition:all .4s; font-variant-numeric:tabular-nums; }
+  .row { display:flex; justify-content:space-between; gap:10px; padding:12px 18px; border-radius:16px; background:var(--card); color:var(--muted); transition:all .4s; font-variant-numeric:tabular-nums; }
+  .row span:last-child { white-space:nowrap; }
   .row.active { background:color-mix(in srgb, var(--accent) 20%, transparent); color:var(--text); transform:scale(1.02); }
   .row.done { opacity:.35; }
+  .warning { color:#ff4d4d; font-size:12px; font-weight:600; text-align:center; margin-top:12px; }
 
-  /* ====== НАСТРОЙКИ ====== */
   .set-title { font-size:28px; font-weight:500; margin-bottom:6px; }
   .set-sub { color:var(--muted); margin-bottom:18px; }
   .themes { width:100%; max-width:440px; display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
-  .theme {
-    border:2px solid var(--line); border-radius:20px; padding:16px; background:var(--card);
-    color:var(--text); font-size:16px; cursor:pointer; text-align:left; transition:transform .25s, border-color .3s;
-  }
+  .theme { border:2px solid var(--line); border-radius:20px; padding:16px; background:var(--card); color:var(--text); font-size:16px; cursor:pointer; text-align:left; transition:transform .25s, border-color .3s; }
   .theme:active { transform:scale(.96); }
   .theme.sel { border-color:var(--accent); }
   .theme i { display:block; height:34px; border-radius:10px; margin-bottom:10px; }
-  .promo-btn { width:100%; max-width:440px; margin-top:26px; padding:14px; border-radius:16px; border:1px dashed var(--accent); background:transparent; color:var(--accent); font-size:16px; cursor:pointer; transition:transform .25s; }
-  .promo-btn:active { transform:scale(.97); }
+  .promo-btn { width:100%; max-width:440px; margin-top:26px; padding:14px; border-radius:16px; border:1px dashed var(--accent); background:transparent; color:var(--accent); font-size:16px; cursor:pointer; }
   .admin-box { width:100%; max-width:440px; margin-top:26px; padding:18px; border-radius:20px; background:var(--card); border:1px solid var(--line); }
   .admin-box h3 { font-weight:500; margin-bottom:10px; }
-  .admin-box input {
-    width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--line);
-    background:transparent; color:var(--text); font-size:16px; outline:none;
-  }
-  .admin-box > button {
-    margin-top:10px; width:100%; padding:12px; border:none; border-radius:12px;
-    background:var(--accent); color:var(--bg1); font-size:16px; cursor:pointer;
-  }
+  .admin-box input { width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:transparent; color:var(--text); font-size:16px; outline:none; }
+  .admin-box > button { margin-top:10px; width:100%; padding:12px; border:none; border-radius:12px; background:var(--accent); color:var(--bg1); font-size:16px; cursor:pointer; }
   .msg { margin-top:8px; font-size:14px; color:var(--muted); min-height:18px; }
   .hide { display:none !important; }
 
-  /* ====== НИЖНИЕ КНОПКИ ====== */
-  nav {
-    position:fixed; left:50%; bottom:16px; transform:translateX(-50%);
-    display:flex; gap:8px; padding:8px; border-radius:26px;
-    background:var(--nav); border:1px solid var(--line); backdrop-filter:blur(16px);
-    box-shadow:0 10px 30px rgba(0,0,0,.35); z-index:10;
-    margin-bottom:env(safe-area-inset-bottom);
-  }
-  nav button {
-    border:none; background:transparent; color:var(--muted); font-size:15px;
-    padding:12px 26px; border-radius:20px; cursor:pointer; transition:all .3s;
-  }
+  nav { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); display:flex; gap:8px; padding:8px; border-radius:26px; background:var(--nav); border:1px solid var(--line); backdrop-filter:blur(16px); box-shadow:0 10px 30px rgba(0,0,0,.35); z-index:10; margin-bottom:env(safe-area-inset-bottom); }
+  nav button { border:none; background:transparent; color:var(--muted); font-size:15px; padding:12px 26px; border-radius:20px; cursor:pointer; transition:all .3s; }
   nav button.on { background:color-mix(in srgb, var(--accent) 22%, transparent); color:var(--text); }
 
-  /* ====== АДМИН: ВЫХОД, КОТ, СНЕГ ====== */
   .exit-admin { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:10px; z-index:20; padding:8px 14px; border-radius:14px; border:1px solid var(--accent); background:var(--nav); color:var(--text); font-size:14px; cursor:pointer; }
   body.admin .screen { padding-top:64px; }
   .fx { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .fx button { padding:12px; border-radius:14px; border:2px solid var(--line); background:var(--card); color:var(--text); font-size:15px; cursor:pointer; }
   .fx button.sel { border-color:var(--accent); }
+  #bgPhoto { position:fixed; inset:0; z-index:-1; background-size:cover; background-position:center; }
+  .note { width:100%; max-width:440px; margin-bottom:14px; padding:10px 16px; border-radius:14px; border:1px solid var(--accent); background:var(--nav); text-align:center; }
   #snow { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:15; }
   #cat { position:fixed; left:0; bottom:calc(84px + env(safe-area-inset-bottom)); width:90px; height:70px; pointer-events:none; z-index:16; filter:drop-shadow(0 0 8px #ffd54a); }
   #cat svg { width:100%; height:100%; overflow:visible; }
@@ -145,15 +119,15 @@
 </style>
 </head>
 <body>
+<div id="bgPhoto" class="hide"></div>
 
-<!-- ====== ЭКРАН: ТАЙМЕР ====== -->
 <div class="screen on" id="s-timer">
   <div class="brand">🔔 Таймер школы</div>
   <header>
     <div class="clock" id="clock">00:00:00</div>
     <div class="date" id="date"></div>
   </header>
-
+  <div class="note hide" id="note"></div>
   <div class="card lesson-mode" id="card">
     <div class="status" id="status">...</div>
     <div class="title" id="title">...</div>
@@ -170,11 +144,10 @@
     </div>
     <div class="next" id="next"></div>
   </div>
-
   <div class="list" id="list"></div>
+  <div class="warning">ЭТО ОСНОВНОЕ РАСПИСАНИЕ БЕЗ ИЗМЕНЕНИЙ ❗️</div>
 </div>
 
-<!-- ====== ЭКРАН: НАСТРОЙКИ ====== -->
 <div class="screen" id="s-settings">
   <div class="set-title">Настройки</div>
   <div class="set-sub">Выбери дизайн</div>
@@ -183,12 +156,18 @@
   <div class="admin-box hide" id="adminPanel">
     <h3>Для админов</h3>
     <div class="fx"><button id="catBtn">🐈 Золотой кот</button><button id="snowBtn">❄️ Снег</button></div>
+    <button id="photoBtn">🖼 Фото на фон</button>
+    <button id="photoDel">Убрать фото</button>
+    <input id="photoFile" type="file" accept="image/*" class="hide">
+    <input id="noteInput" placeholder="Текст объявления" maxlength="80" style="margin-top:10px">
+    <button id="noteBtn">📢 Показать объявление</button>
+    <button id="boomBtn">🎉 Салют</button>
   </div>
 
   <button class="promo-btn" id="promoBtn">🔑 Промокод админа</button>
   <div class="admin-box hide" id="adminBox">
-    <h3>Введите 4 цифры</h3>
-    <input id="adminCode" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+    <h3>Введите пароль</h3>
+    <input id="adminCode" type="password" placeholder="••••">
     <button id="adminBtn">Войти</button>
     <div class="msg" id="adminMsg"></div>
   </div>
@@ -222,20 +201,26 @@
 </nav>
 
 <script>
-  /* ====== ТВОЙ КОД АДМИНА: поменяй на свой ====== */
-  const ADMIN_CODE = '1134';
+  const ADMIN_HASH = '54af6f13d3aba74beea1adfb84a95a6ba68e5277f70b22bd2eff3c53533a6e1f';
 
-  /* ====== РАСПИСАНИЕ: [название, начало, конец] ====== */
-  const SCHEDULE = [
-    ['Нулевой урок','12:10','12:50'],
-    ['1 урок','13:00','13:40'],
-    ['2 урок','13:55','14:35'],
-    ['3 урок','14:45','15:25'],
-    ['4 урок','15:35','16:15'],
-    ['5 урок','16:25','17:05'],
-    ['6 урок','17:15','17:55'],
-    ['7 урок','18:00','18:40'],
+  /* ====== РАСПИСАНИЕ ====== */
+  const TIMES = [
+    ['12:10','12:50'], ['13:00','13:40'], ['13:55','14:35'], ['14:45','15:25'],
+    ['15:35','16:15'], ['16:25','17:05'], ['17:15','17:55']
   ];
+  // 1 понедельник ... 5 пятница. Уроки по порядку с нулевого, '' значит урока нет
+  const WEEK = {
+    1: ['Математика (14)','Разговоры о важном (1)','Русский язык (8)','Труд (1)','История (19)','Литература (8)','Физкультура'],
+    2: ['','Английский язык (17)','Математика (14)','Биология (11)','Русский язык (18)','ИЗО (1)','Литература (18)'],
+    3: ['','Математика (14)','География (10)','Русский язык (8)','Физкультура','Русский язык (8)','Английский язык (17)'],
+    4: ['Математика (14)','Кубановедение (13)','Русский язык (18)','История (19)','Труд (1)','Музыка (13)','Россия — мои горизонты (1)'],
+    5: ['','Математика (14)','История (19)','Русский язык (8)','Английский язык (17)','Физкультура','Литература (8)']
+  };
+  const DAY = new Date().getDay();
+  const SCHEDULE = (WEEK[DAY] || WEEK[1])
+    .map((name, i) => name && [`${i}. ${name}`, ...TIMES[i]])
+    .filter(Boolean);
+  setInterval(() => { if (new Date().getDay() !== DAY) location.reload(); }, 60000);
 
   const THEMES = [
     ['dark','Тёмная','linear-gradient(135deg,#0d0f1a,#7c9cff)'],
@@ -251,8 +236,6 @@
   const toSec = t => { const [h,m] = t.split(':').map(Number); return h*3600+m*60; };
   const fmt = s => { s=Math.max(0,s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+':'+pad(m):pad(m))+':'+pad(x); };
   const L = SCHEDULE.map(([n,s,e]) => ({name:n, s:toSec(s), e:toSec(e), ss:s, es:e}));
-
-  /* ====== ХРАНИЛИЩЕ (запоминает тему и админку в телефоне) ====== */
   const store = {
     get:(k,d)=>{ try{ return localStorage.getItem(k) ?? d; }catch(e){ return d; } },
     set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -264,8 +247,7 @@
     if (name === 'admin' && !isAdmin) name = 'dark';
     document.documentElement.setAttribute('data-theme', name);
     store.set('theme', name);
-    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg1').trim();
-    $('themeColor').setAttribute('content', bg);
+    $('themeColor').setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg1').trim());
     renderThemes();
   }
   function renderThemes() {
@@ -280,10 +262,13 @@
     updateAdmin();
   }
 
-  /* ====== АДМИН ====== */
+  /* ====== ВХОД АДМИНА ====== */
   $('promoBtn').onclick = () => { $('adminBox').classList.toggle('hide'); $('adminCode').focus(); };
-  $('adminBtn').onclick = () => {
-    if ($('adminCode').value === ADMIN_CODE) {
+  $('adminBtn').onclick = async () => {
+    const data = new TextEncoder().encode($('adminCode').value.trim());
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    const hash = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+    if (hash === ADMIN_HASH) {
       isAdmin = true; store.set('admin','1');
       $('adminMsg').textContent = '';
       applyTheme('admin');
@@ -291,8 +276,6 @@
       $('adminMsg').textContent = 'Неверный код, бро';
     }
   };
-
-  // Вход по клавише Enter
   $('adminCode').onkeydown = e => { if (e.key === 'Enter') $('adminBtn').click(); };
 
   /* ====== ВКЛАДКИ ====== */
@@ -323,7 +306,7 @@
       range = `Начался в ${l.ss} · закончится в ${l.es}`;
       num = fmt(l.e - t); cap='до конца урока';
       prog = (t - l.s)/(l.e - l.s);
-      next = n ? `Потом перемена <b>${Math.round((n.s - l.e)/60)} мин</b>` : 'Это последний урок на сегодня';
+      next = n ? `Потом перемена <b>${Math.round((n.s - l.e)/60)} мин</b>, дальше <b>${n.name}</b>` : 'Это последний урок на сегодня';
     } else {
       const nx = L.findIndex(l => t < l.s);
       mode='break';
@@ -337,10 +320,10 @@
         next = `Дальше: <b>${n.name}</b> в ${n.ss}`;
       } else if (nx === 0) {
         secLeft = L[0].s - t;
-        status='Ещё не начали'; title='Скоро нулевой';
+        status='Ещё не начали'; title='Скоро уроки';
         range = `Первый звонок в ${L[0].ss}`;
-        num = fmt(L[0].s - t); cap='до первого звонка'; prog=0;
-        next = `Нулевой урок в <b>${L[0].ss}</b>`;
+        num = fmt(L[0].s - t); cap='до первого звонка';
+        next = `Первый: <b>${L[0].name}</b> в ${L[0].ss}`;
       } else {
         status='Всё'; title='Уроки закончились';
         range = `Последний звонок был в ${L[L.length-1].es}`;
@@ -349,7 +332,6 @@
       }
     }
 
-    // Суббота и воскресенье: уроков нет
     const weekend = now.getDay() === 0 || now.getDay() === 6;
     if (weekend) {
       mode='break'; active=-1; secLeft=99; prog=1;
@@ -366,11 +348,9 @@
     $('next').innerHTML = next;
     $('fg').style.strokeDashoffset = C*(1-prog);
     $('left').classList.toggle('pulse', secLeft<=10 && secLeft>0);
-
     L.forEach((l,i) => {
-      const r = $('r'+i);
-      r.classList.toggle('active', i===active);
-      r.classList.toggle('done', !weekend && t>=l.e);
+      $('r'+i).classList.toggle('active', i===active);
+      $('r'+i).classList.toggle('done', !weekend && t>=l.e);
     });
   }
 
@@ -384,6 +364,14 @@
   }
   addEventListener('resize', resize); resize();
 
+  function showExtras() {
+    const photo = store.get('photo',''), text = store.get('note','');
+    const shade = document.documentElement.dataset.theme === 'white' ? 'rgba(255,255,255,.5)' : 'rgba(0,0,0,.45)';
+    $('bgPhoto').style.backgroundImage = photo ? `linear-gradient(${shade},${shade}),url("${photo}")` : '';
+    $('bgPhoto').classList.toggle('hide', !(isAdmin && photo));
+    $('note').textContent = '📢 ' + text;
+    $('note').classList.toggle('hide', !(isAdmin && text));
+  }
   function updateAdmin() {
     document.body.classList.toggle('admin', isAdmin);
     $('exitAdmin').classList.toggle('hide', !isAdmin);
@@ -392,12 +380,46 @@
       $(k+'Btn').classList.toggle('sel', fx[k]);
       $(k).classList.toggle('hide', !(isAdmin && fx[k]));
     });
+    showExtras();
   }
   ['cat','snow'].forEach(k => $(k+'Btn').onclick = () => { fx[k] = !fx[k]; store.set(k, fx[k]?'1':'0'); updateAdmin(); });
   $('exitAdmin').onclick = () => {
     isAdmin = false; store.set('admin','0'); $('adminCode').value = '';
     const cur = document.documentElement.getAttribute('data-theme');
     applyTheme(cur === 'admin' ? 'dark' : cur);
+  };
+
+  $('photoBtn').onclick = () => $('photoFile').click();
+  $('photoDel').onclick = () => { store.set('photo',''); showExtras(); };
+  $('photoFile').onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = img.width*k; c.height = img.height*k;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      store.set('photo', c.toDataURL('image/jpeg', .8));
+      URL.revokeObjectURL(img.src);
+      showExtras();
+    };
+    img.src = URL.createObjectURL(file);
+    e.target.value = '';
+  };
+  $('noteBtn').onclick = () => { store.set('note', $('noteInput').value.trim()); showExtras(); };
+  $('boomBtn').onclick = () => {
+    for (let i = 0; i < 60; i++) {
+      const s = document.createElement('span');
+      s.textContent = ['🎉','✨','⭐','🎊'][i % 4];
+      s.style.cssText = 'position:fixed;left:50%;top:45%;font-size:22px;pointer-events:none;z-index:30';
+      document.body.appendChild(s);
+      const x = (Math.random()-.5)*innerWidth, y = (Math.random()-.5)*innerHeight;
+      s.animate(
+        [{ transform:'none', opacity:1 }, { transform:`translate(${x}px,${y}px) rotate(360deg)`, opacity:0 }],
+        { duration:1200 + Math.random()*600, easing:'ease-out' }
+      ).onfinish = () => s.remove();
+    }
   };
 
   let x = 0, dir = 1, state = 'walking', until = 0, last = 0;
