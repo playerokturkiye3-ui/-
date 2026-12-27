@@ -157,11 +157,11 @@
     background:var(--accent); color:var(--bg1); border-color:var(--accent);
   }
   .day-off-toggle {
-    display:flex; align-items:center; gap:10px; margin:10px 0 6px;
-    padding:10px 12px; border-radius:12px; border:1px solid var(--line);
+    display:flex; flex-direction:row; align-items:center; gap:10px; margin:10px 0 6px;
+    padding:12px; border-radius:12px; border:1px solid var(--line);
     background:var(--bg2); color:var(--text); font-size:14px; cursor:pointer;
   }
-  .day-off-toggle input { width:auto; margin:0; accent-color:var(--accent); }
+  .day-off-toggle input { width:18px; height:18px; flex:0 0 18px; margin:0; accent-color:var(--accent); }
   .my-schedule-box label { display:block; color:var(--muted); font-size:14px; margin:12px 0 6px; }
   .my-schedule-box input, .my-schedule-box select {
     min-width:0; width:100%; padding:12px; border-radius:12px;
@@ -462,15 +462,25 @@
   }
 
   let CUSTOM_WEEK = {};
+  let CUSTOM_OFF = {};
   let CUSTOM_SHIFTS = {};
   try {
     const savedWeek = JSON.parse(store.get('myWeekSchedule', '{}'));
     if (savedWeek && typeof savedWeek === 'object' && !Array.isArray(savedWeek)) {
       for (const [k, v] of Object.entries(savedWeek)) {
-        if (/^[0-6]$/.test(k) && isValidScheduleArray(v)) CUSTOM_WEEK[k] = v;
+        if (/^[0-6]$/.test(k) && isValidScheduleArray(v) && v.length > 0) CUSTOM_WEEK[k] = v;
       }
     }
   } catch (e) { CUSTOM_WEEK = {}; }
+
+  try {
+    const savedOff = JSON.parse(store.get('myWeekOff', '{}'));
+    if (savedOff && typeof savedOff === 'object' && !Array.isArray(savedOff)) {
+      for (const [k, v] of Object.entries(savedOff)) {
+        if (/^[0-6]$/.test(k) && v === true) CUSTOM_OFF[k] = true;
+      }
+    }
+  } catch (e) { CUSTOM_OFF = {}; }
 
   try {
     const savedShifts = JSON.parse(store.get('myWeekShifts', '{}'));
@@ -481,16 +491,10 @@
     }
   } catch (e) { CUSTOM_SHIFTS = {}; }
 
-  let LEGACY_SCHEDULE = null;
-  try {
-    const savedOld = JSON.parse(store.get('mySchedule', 'null'));
-    if (isValidScheduleArray(savedOld) && savedOld.length >= 1) LEGACY_SCHEDULE = savedOld;
-  } catch (e) { LEGACY_SCHEDULE = null; }
-
   function getActiveScheduleForDay(day) {
     const key = String(day);
+    if (CUSTOM_OFF[key]) return [];
     if (Object.prototype.hasOwnProperty.call(CUSTOM_WEEK, key)) return CUSTOM_WEEK[key];
-    if (LEGACY_SCHEDULE && day !== 0 && day !== 6) return LEGACY_SCHEDULE;
     return getDefaultSchedule(day);
   }
 
@@ -567,15 +571,17 @@
 
   function getDayDataForEditor(day) {
     const key = String(day);
+    if (CUSTOM_OFF[key]) return { list: [], isCustom: true, isOff: true };
     if (Object.prototype.hasOwnProperty.call(CUSTOM_WEEK, key)) {
-      return { list: CUSTOM_WEEK[key], isCustom: true };
+      return { list: CUSTOM_WEEK[key], isCustom: true, isOff: false };
     }
-    return { list: getDefaultSchedule(day), isCustom: false };
+    return { list: getDefaultSchedule(day), isCustom: false, isOff: false };
   }
 
   function renderDayTabs() {
     dayTabs.innerHTML = DAY_ORDER.map(d => {
-      const hasCustom = Object.prototype.hasOwnProperty.call(CUSTOM_WEEK, String(d));
+      const key = String(d);
+      const hasCustom = Object.prototype.hasOwnProperty.call(CUSTOM_WEEK, key) || !!CUSTOM_OFF[key];
       const cls = ['day-tab'];
       if (d === selectedDay) cls.push('sel');
       if (hasCustom) cls.push('has-custom');
@@ -619,19 +625,18 @@
 
   function loadSelectedDay() {
     renderDayTabs();
-    const { list, isCustom } = getDayDataForEditor(selectedDay);
-    dayStatusNote.textContent = `${DAY_FULL[selectedDay]}: ${isCustom ? 'своё расписание' : 'стандартное'}`;
+    const { list, isCustom, isOff } = getDayDataForEditor(selectedDay);
+    dayStatusNote.textContent = `${DAY_FULL[selectedDay]}: ${isOff ? 'выходной' : (isCustom ? 'своё расписание' : 'стандартное')}`;
 
-    const isOff = isCustom && list.length === 0;
     dayOffCheck.checked = isOff;
     syncOffState();
 
     selectedShiftMode = CUSTOM_SHIFTS[String(selectedDay)] || (SHIFT === '1' ? '1' : '2');
     renderShiftPicker();
 
-    const maxLessonNum = list.length > 0 ? Math.min(10, list.length - 1) : 0;
+    const maxLessonNum = list.length > 0 ? Math.min(10, list.length - 1) : 6;
     lessonCount.value = String(maxLessonNum);
-    renderMyLessons(isCustom ? list : null, false);
+    renderMyLessons(isCustom && !isOff ? list : null, false);
   }
 
   function renderMyLessons(prefillList, applyShiftTimes) {
@@ -742,9 +747,12 @@
   lessonCount.onchange = () => renderMyLessons(collectCurrentDraftRows(), false);
 
   $('saveMySchedule').onclick = () => {
-    const result = [];
-
-    if (!dayOffCheck.checked) {
+    const key = String(selectedDay);
+    if (dayOffCheck.checked) {
+      CUSTOM_OFF[key] = true;
+      delete CUSTOM_WEEK[key];
+    } else {
+      const result = [];
       const rows = [...myLessonFields.querySelectorAll('.my-lesson')];
       for (let i = 0; i < rows.length; i++) {
         const sel = rows[i].querySelector('.my-lesson-subject');
@@ -773,14 +781,16 @@
         }
         result.push([name, start, end]);
       }
+      CUSTOM_WEEK[key] = result;
+      delete CUSTOM_OFF[key];
     }
 
-    CUSTOM_WEEK[String(selectedDay)] = result;
-    CUSTOM_SHIFTS[String(selectedDay)] = selectedShiftMode;
+    CUSTOM_SHIFTS[key] = selectedShiftMode;
     store.set('myWeekSchedule', JSON.stringify(CUSTOM_WEEK));
+    store.set('myWeekOff', JSON.stringify(CUSTOM_OFF));
     store.set('myWeekShifts', JSON.stringify(CUSTOM_SHIFTS));
     renderDayTabs();
-    dayStatusNote.textContent = `${DAY_FULL[selectedDay]}: своё расписание`;
+    dayStatusNote.textContent = `${DAY_FULL[selectedDay]}: ${dayOffCheck.checked ? 'выходной' : 'своё расписание'}`;
 
     if (selectedDay === DAY) {
       rebuildTodayList();
@@ -792,9 +802,12 @@
   };
 
   $('resetMySchedule').onclick = () => {
-    delete CUSTOM_WEEK[String(selectedDay)];
-    delete CUSTOM_SHIFTS[String(selectedDay)];
+    const key = String(selectedDay);
+    delete CUSTOM_WEEK[key];
+    delete CUSTOM_OFF[key];
+    delete CUSTOM_SHIFTS[key];
     store.set('myWeekSchedule', JSON.stringify(CUSTOM_WEEK));
+    store.set('myWeekOff', JSON.stringify(CUSTOM_OFF));
     store.set('myWeekShifts', JSON.stringify(CUSTOM_SHIFTS));
     if (selectedDay === DAY) {
       rebuildTodayList();
@@ -806,11 +819,12 @@
 
   $('resetAllSchedule').onclick = () => {
     store.remove('myWeekSchedule');
+    store.remove('myWeekOff');
     store.remove('myWeekShifts');
     store.remove('mySchedule');
     CUSTOM_WEEK = {};
+    CUSTOM_OFF = {};
     CUSTOM_SHIFTS = {};
-    LEGACY_SCHEDULE = null;
     rebuildTodayList();
     tick();
     $('myScheduleMessage').textContent = 'Вся неделя сброшена к стандарту.';
