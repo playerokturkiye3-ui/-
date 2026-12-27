@@ -152,6 +152,7 @@
   <div class="set-title">Настройки</div>
   <div class="set-sub">Выбери дизайн</div>
   <div class="themes" id="themes"></div>
+  <button class="promo-btn" id="shiftBtn"></button>
 
   <div class="admin-box hide" id="adminPanel">
     <h3>Для админов</h3>
@@ -203,12 +204,23 @@
 <script>
   const ADMIN_HASH = '54af6f13d3aba74beea1adfb84a95a6ba68e5277f70b22bd2eff3c53533a6e1f';
 
+  const store = {
+    get:(k,d)=>{ try{ return localStorage.getItem(k) ?? d; }catch(e){ return d; } },
+    set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} }
+  };
+
   /* ====== РАСПИСАНИЕ ====== */
+  // 1 смена
+  const FIRST = [
+    ['8:00','8:40'], ['8:50','9:30'], ['9:40','10:20'], ['10:30','11:10'],
+    ['11:25','12:05'], ['12:10','12:50'], ['13:00','13:40']
+  ];
+  // 2 смена
   const TIMES = [
     ['12:10','12:50'], ['13:00','13:40'], ['13:55','14:35'], ['14:45','15:25'],
     ['15:35','16:15'], ['16:25','17:05'], ['17:15','17:55']
   ];
-  // 1 понедельник ... 5 пятница. Уроки по порядку с нулевого, '' значит урока нет
+  // Уроки 2 смены: 1 понедельник ... 5 пятница, по порядку с нулевого
   const WEEK = {
     1: ['Математика (14)','Разговоры о важном (1)','Русский язык (8)','Труд (1)','История (19)','Литература (8)','Физкультура'],
     2: ['','Английский язык (17)','Математика (14)','Биология (11)','Русский язык (18)','ИЗО (1)','Литература (18)'],
@@ -216,10 +228,11 @@
     4: ['Математика (14)','Кубановедение (13)','Русский язык (18)','История (19)','Труд (1)','Музыка (13)','Россия — мои горизонты (1)'],
     5: ['','Математика (14)','История (19)','Русский язык (8)','Английский язык (17)','Физкультура','Литература (8)']
   };
+  const SHIFT = store.get('shift','2');
   const DAY = new Date().getDay();
-  const SCHEDULE = (WEEK[DAY] || WEEK[1])
-    .map((name, i) => name && [`${i}. ${name}`, ...TIMES[i]])
-    .filter(Boolean);
+  const SCHEDULE = SHIFT === '1'
+    ? FIRST.map((time, i) => [`${i+1} урок`, ...time])
+    : (WEEK[DAY] || WEEK[1]).map((name, i) => name && [`${i}. ${name}`, ...TIMES[i]]).filter(Boolean);
   setInterval(() => { if (new Date().getDay() !== DAY) location.reload(); }, 60000);
 
   const THEMES = [
@@ -236,11 +249,11 @@
   const toSec = t => { const [h,m] = t.split(':').map(Number); return h*3600+m*60; };
   const fmt = s => { s=Math.max(0,s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+':'+pad(m):pad(m))+':'+pad(x); };
   const L = SCHEDULE.map(([n,s,e]) => ({name:n, s:toSec(s), e:toSec(e), ss:s, es:e}));
-  const store = {
-    get:(k,d)=>{ try{ return localStorage.getItem(k) ?? d; }catch(e){ return d; } },
-    set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} }
-  };
   let isAdmin = store.get('admin','0') === '1';
+
+  /* ====== СМЕНА ====== */
+  $('shiftBtn').textContent = SHIFT === '1' ? '🔁 Сделать 2 смену' : '🔁 Сделать 1 смену';
+  $('shiftBtn').onclick = () => { store.set('shift', SHIFT === '1' ? '2' : '1'); location.reload(); };
 
   /* ====== ТЕМЫ ====== */
   function applyTheme(name) {
