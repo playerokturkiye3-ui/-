@@ -105,9 +105,9 @@
     width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--line);
     background:transparent; color:var(--text); font-size:16px; outline:none;
   }
-  .admin-box button {
+  .admin-box > button {
     margin-top:10px; width:100%; padding:12px; border:none; border-radius:12px;
-    background:var(--accent); color:#fff; font-size:16px; cursor:pointer;
+    background:var(--accent); color:var(--bg1); font-size:16px; cursor:pointer;
   }
   .msg { margin-top:8px; font-size:14px; color:var(--muted); min-height:18px; }
   .hide { display:none !important; }
@@ -125,6 +125,23 @@
     padding:12px 26px; border-radius:20px; cursor:pointer; transition:all .3s;
   }
   nav button.on { background:color-mix(in srgb, var(--accent) 22%, transparent); color:var(--text); }
+
+  /* ====== АДМИН: ВЫХОД, КОТ, СНЕГ ====== */
+  .exit-admin { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:10px; z-index:20; padding:8px 14px; border-radius:14px; border:1px solid var(--accent); background:var(--nav); color:var(--text); font-size:14px; cursor:pointer; }
+  body.admin .screen { padding-top:64px; }
+  .fx { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .fx button { padding:12px; border-radius:14px; border:2px solid var(--line); background:var(--card); color:var(--text); font-size:15px; cursor:pointer; }
+  .fx button.sel { border-color:var(--accent); }
+  #snow { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:15; }
+  #cat { position:fixed; left:0; bottom:calc(84px + env(safe-area-inset-bottom)); width:90px; height:70px; pointer-events:none; z-index:16; filter:drop-shadow(0 0 8px #ffd54a); }
+  #cat svg { width:100%; height:100%; overflow:visible; }
+  #cat .sit, #cat .zz, #cat.sitting .walk, #cat.sleeping .walk, #cat.sleeping .eyes { display:none; }
+  #cat.sitting .sit, #cat.sleeping .sit, #cat.sleeping .zz { display:inline; }
+  #cat .leg { animation:step .5s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:top center; }
+  #cat .leg.b { animation-direction:alternate-reverse; }
+  @keyframes step { from{transform:rotate(22deg)} to{transform:rotate(-22deg)} }
+  #cat .tail { animation:wag 1.2s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:bottom right; }
+  @keyframes wag { to{transform:rotate(-20deg)} }
 </style>
 </head>
 <body>
@@ -163,6 +180,11 @@
   <div class="set-sub">Выбери дизайн</div>
   <div class="themes" id="themes"></div>
 
+  <div class="admin-box hide" id="adminPanel">
+    <h3>Для админов</h3>
+    <div class="fx"><button id="catBtn">🐈 Золотой кот</button><button id="snowBtn">❄️ Снег</button></div>
+  </div>
+
   <button class="promo-btn" id="promoBtn">🔑 Промокод админа</button>
   <div class="admin-box hide" id="adminBox">
     <h3>Введите 4 цифры</h3>
@@ -171,6 +193,28 @@
     <div class="msg" id="adminMsg"></div>
   </div>
 </div>
+
+<button class="exit-admin hide" id="exitAdmin">🚪 Выйти из админа</button>
+<canvas id="snow" class="hide"></canvas>
+<div id="cat" class="hide"><svg viewBox="0 0 90 70">
+  <g fill="#f5b81f" stroke="#a56a00" stroke-width="1.5">
+    <g class="walk">
+      <path class="tail" d="M22 42Q4 38 8 16" fill="none" stroke="#f5b81f" stroke-width="7" stroke-linecap="round"/>
+      <rect class="leg" x="24" y="48" width="7" height="20" rx="3"/><rect class="leg b" x="34" y="48" width="7" height="20" rx="3"/>
+      <rect class="leg b" x="50" y="48" width="7" height="20" rx="3"/><rect class="leg" x="59" y="48" width="7" height="20" rx="3"/>
+      <ellipse cx="44" cy="45" rx="25" ry="14"/>
+    </g>
+    <g class="sit">
+      <path class="tail" d="M46 64Q18 70 20 46" fill="none" stroke="#f5b81f" stroke-width="7" stroke-linecap="round"/>
+      <ellipse cx="57" cy="50" rx="17" ry="19"/>
+      <rect x="55" y="54" width="7" height="14" rx="3"/><rect x="65" y="54" width="7" height="14" rx="3"/>
+    </g>
+    <path d="M55 22L56 4L67 14ZM71 14L82 4L83 22Z"/><circle cx="69" cy="27" r="16"/>
+  </g>
+  <g class="eyes" fill="#222"><circle cx="63" cy="25" r="2.5"/><circle cx="75" cy="25" r="2.5"/></g>
+  <path d="M66 32q3 3 3 0q0 3 3 0" fill="none" stroke="#222"/>
+  <text class="zz" x="80" y="4" fill="#fff" font-size="14">Zz</text>
+</svg></div>
 
 <nav>
   <button class="on" data-go="s-timer">⏱ Таймер</button>
@@ -233,6 +277,7 @@
     document.querySelectorAll('.theme').forEach(b => b.onclick = () => applyTheme(b.dataset.t));
     $('promoBtn').classList.toggle('hide', isAdmin);
     if (isAdmin) $('adminBox').classList.add('hide');
+    updateAdmin();
   }
 
   /* ====== АДМИН ====== */
@@ -246,6 +291,9 @@
       $('adminMsg').textContent = 'Неверный код, бро';
     }
   };
+
+  // Вход по клавише Enter
+  $('adminCode').onkeydown = e => { if (e.key === 'Enter') $('adminBtn').click(); };
 
   /* ====== ВКЛАДКИ ====== */
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
@@ -301,6 +349,14 @@
       }
     }
 
+    // Суббота и воскресенье: уроков нет
+    const weekend = now.getDay() === 0 || now.getDay() === 6;
+    if (weekend) {
+      mode='break'; active=-1; secLeft=99; prog=1;
+      status='Выходной'; title='Сегодня нет уроков';
+      range=''; num='00:00'; cap='отдыхай'; next='';
+    }
+
     $('card').className = 'card ' + (mode==='lesson' ? 'lesson-mode' : 'break-mode');
     $('status').textContent = status;
     $('title').textContent = title;
@@ -314,9 +370,63 @@
     L.forEach((l,i) => {
       const r = $('r'+i);
       r.classList.toggle('active', i===active);
-      r.classList.toggle('done', t>=l.e);
+      r.classList.toggle('done', !weekend && t>=l.e);
     });
   }
+
+  /* ====== ФИШКИ АДМИНА ====== */
+  const fx = { cat: store.get('cat','0')==='1', snow: store.get('snow','0')==='1' };
+  const snow = $('snow'), ctx = snow.getContext('2d'), cat = $('cat');
+  let flakes = [];
+  function resize() {
+    snow.width = innerWidth; snow.height = innerHeight;
+    flakes = Array.from({length:90}, () => ({x:Math.random()*innerWidth, y:Math.random()*innerHeight, r:1+Math.random()*2.5, v:30+Math.random()*50}));
+  }
+  addEventListener('resize', resize); resize();
+
+  function updateAdmin() {
+    document.body.classList.toggle('admin', isAdmin);
+    $('exitAdmin').classList.toggle('hide', !isAdmin);
+    $('adminPanel').classList.toggle('hide', !isAdmin);
+    ['cat','snow'].forEach(k => {
+      $(k+'Btn').classList.toggle('sel', fx[k]);
+      $(k).classList.toggle('hide', !(isAdmin && fx[k]));
+    });
+  }
+  ['cat','snow'].forEach(k => $(k+'Btn').onclick = () => { fx[k] = !fx[k]; store.set(k, fx[k]?'1':'0'); updateAdmin(); });
+  $('exitAdmin').onclick = () => {
+    isAdmin = false; store.set('admin','0'); $('adminCode').value = '';
+    const cur = document.documentElement.getAttribute('data-theme');
+    applyTheme(cur === 'admin' ? 'dark' : cur);
+  };
+
+  let x = 0, dir = 1, state = 'walking', until = 0, last = 0;
+  function animate(now) {
+    const dt = Math.min((now-last)/1000, .05); last = now;
+    if (now > until) {
+      state = state !== 'walking' ? 'walking' : (Math.random()<.65 ? 'sitting' : 'sleeping');
+      until = now + 3000 + Math.random()*5000;
+      if (state === 'walking' && Math.random()<.5) dir = -dir;
+      cat.classList.toggle('sitting', state==='sitting');
+      cat.classList.toggle('sleeping', state==='sleeping');
+    }
+    if (state === 'walking') x += dir*45*dt;
+    const max = Math.max(0, innerWidth-90);
+    if (x > max) { x = max; dir = -1; }
+    if (x < 0) { x = 0; dir = 1; }
+    cat.style.transform = `translateX(${x}px) scaleX(${dir})`;
+    if (isAdmin && fx.snow) {
+      ctx.clearRect(0,0,snow.width,snow.height);
+      ctx.fillStyle = document.documentElement.dataset.theme === 'white' ? '#8fb4e8' : '#fff';
+      flakes.forEach(f => {
+        f.y += f.v*dt; f.x += Math.sin(f.y/40)*.4;
+        if (f.y > snow.height) { f.y = -5; f.x = Math.random()*snow.width; }
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+      });
+    }
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
 
   applyTheme(store.get('theme','dark'));
   tick();
