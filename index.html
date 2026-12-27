@@ -167,8 +167,8 @@
 
   <button class="promo-btn" id="promoBtn">🔑 Промокод админа</button>
   <div class="admin-box hide" id="adminBox">
-    <h3>Введите пароль</h3>
-    <input id="adminCode" type="password" placeholder="••••">
+    <h3>Введите 4 цифры</h3>
+    <input id="adminCode" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
     <button id="adminBtn">Войти</button>
     <div class="msg" id="adminMsg"></div>
   </div>
@@ -202,7 +202,7 @@
 </nav>
 
 <script>
-  const ADMIN_HASH = '54af6f13d3aba74beea1adfb84a95a6ba68e5277f70b22bd2eff3c53533a6e1f';
+  const ADMIN_HASH = '1bcc0d24f8766535308c820c9870d2b3fd38787a1e9ab02e056931535ffda132';
 
   const store = {
     get:(k,d)=>{ try{ return localStorage.getItem(k) ?? d; }catch(e){ return d; } },
