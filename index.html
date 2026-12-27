@@ -345,32 +345,32 @@
     remove:(k)=>{ try{ localStorage.removeItem(k); }catch(e){} }
   };
 
-  /* ====== СЕТКИ ЗВОНКОВ (1 И 2 СМЕНА ИЗ ФОТО) ====== */
+  /* ====== СЕТКИ ЗВОНКОВ (1 И 2 СМЕНА) ====== */
   const SHIFT1_SLOTS = [
-    ['07:10','07:50'], // 0 (авто-слот до 1 смены)
-    ['08:00','08:40'], // 1
-    ['08:50','09:30'], // 2
-    ['09:40','10:20'], // 3
-    ['10:30','11:10'], // 4
-    ['11:25','12:05'], // 5
-    ['12:10','12:50'], // 6
-    ['13:00','13:40'], // 7
-    ['13:50','14:30'], // 8
-    ['14:40','15:20'], // 9
-    ['15:30','16:10']  // 10
+    ['07:10','07:50'],
+    ['08:00','08:40'],
+    ['08:50','09:30'],
+    ['09:40','10:20'],
+    ['10:30','11:10'],
+    ['11:25','12:05'],
+    ['12:10','12:50'],
+    ['13:00','13:40'],
+    ['13:50','14:30'],
+    ['14:40','15:20'],
+    ['15:30','16:10']
   ];
   const SHIFT2_SLOTS = [
-    ['12:10','12:50'], // 0
-    ['13:00','13:40'], // 1
-    ['13:55','14:35'], // 2
-    ['14:45','15:25'], // 3
-    ['15:35','16:15'], // 4
-    ['16:25','17:05'], // 5
-    ['17:15','17:55'], // 6
-    ['18:00','18:40'], // 7
-    ['18:50','19:30'], // 8
-    ['19:40','20:20'], // 9
-    ['20:30','21:10']  // 10
+    ['12:10','12:50'],
+    ['13:00','13:40'],
+    ['13:55','14:35'],
+    ['14:45','15:25'],
+    ['15:35','16:15'],
+    ['16:25','17:05'],
+    ['17:15','17:55'],
+    ['18:00','18:40'],
+    ['18:50','19:30'],
+    ['19:40','20:20'],
+    ['20:30','21:10']
   ];
 
   /* ====== ПРЕДМЕТЫ РФ ====== */
@@ -533,6 +533,8 @@
       .replace(/\s*\([^)]*\)\s*$/, '')
       .trim();
     if (SUBJECTS.includes(clean)) return clean;
+    if (/разговор/i.test(clean)) return 'Разговоры о важном';
+    if (/россия|горизонт/i.test(clean)) return 'Россия — мои горизонты';
     if (/физ/i.test(clean)) return 'Физкультура';
     if (/мат/i.test(clean)) return 'Математика';
     if (/рус/i.test(clean)) return 'Русский язык';
@@ -561,7 +563,7 @@
       return { list: CUSTOM_WEEK[key], isCustom: true };
     }
     if (LEGACY_SCHEDULE && day !== 0 && day !== 6) {
-      return { list: LEGACY_SCHEDULE, isCustom: false };
+      return { list: LEGACY_SCHEDULE, isCustom: true };
     }
     return { list: getDefaultSchedule(day), isCustom: false };
   }
@@ -624,13 +626,13 @@
 
     const maxLessonNum = list.length > 0 ? Math.min(10, list.length - 1) : 0;
     lessonCount.value = String(maxLessonNum);
-    renderMyLessons(list, false);
+    renderMyLessons(isCustom ? list : null, false);
   }
 
   function renderMyLessons(prefillList, applyShiftTimes) {
-    const maxNum = Number(lessonCount.value); // 0..10
-    const count = maxNum + 1; // 1..11 карточек (0 урок..maxNum урок)
-    const source = prefillList || getDayDataForEditor(selectedDay).list;
+    const maxNum = Number(lessonCount.value);
+    const count = maxNum + 1;
+    const source = prefillList || null;
     myLessonFields.innerHTML = '';
 
     for (let i = 0; i < count; i++) {
