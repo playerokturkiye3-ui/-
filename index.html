@@ -535,17 +535,25 @@
     if (SUBJECTS.includes(clean)) return clean;
     if (/разговор/i.test(clean)) return 'Разговоры о важном';
     if (/россия|горизонт/i.test(clean)) return 'Россия — мои горизонты';
-    if (/физ/i.test(clean)) return 'Физкультура';
+    if (/англ/i.test(clean)) return 'Английский язык';
+    if (/географ/i.test(clean)) return 'География';
+    if (/общество/i.test(clean)) return 'Обществознание';
+    if (/информ/i.test(clean)) return 'Информатика';
+    if (/хим/i.test(clean)) return 'Химия';
+    if (/муз/i.test(clean)) return 'Музыка';
+    if (/обзр|обж/i.test(clean)) return 'ОБЗР';
+    if (/алгеб/i.test(clean)) return 'Алгебра';
+    if (/геом/i.test(clean)) return 'Геометрия';
+    if (/физкульт|физ-р|физр/i.test(clean)) return 'Физкультура';
+    if (/физик/i.test(clean)) return 'Физика';
     if (/мат/i.test(clean)) return 'Математика';
     if (/рус/i.test(clean)) return 'Русский язык';
     if (/лит/i.test(clean)) return 'Литература';
     if (/ист/i.test(clean)) return 'История';
     if (/био/i.test(clean)) return 'Биология';
-    if (/физ/i.test(clean)) return 'Физика';
     if (/кубан/i.test(clean)) return 'Кубановедение';
     if (/труд|техн/i.test(clean)) return 'Труд (технология)';
     if (/изо|рис/i.test(clean)) return 'ИЗО';
-    if (/геом/i.test(clean)) return 'Геометрия';
     return '__custom__';
   }
 
@@ -561,9 +569,6 @@
     const key = String(day);
     if (Object.prototype.hasOwnProperty.call(CUSTOM_WEEK, key)) {
       return { list: CUSTOM_WEEK[key], isCustom: true };
-    }
-    if (LEGACY_SCHEDULE && day !== 0 && day !== 6) {
-      return { list: LEGACY_SCHEDULE, isCustom: true };
     }
     return { list: getDefaultSchedule(day), isCustom: false };
   }
