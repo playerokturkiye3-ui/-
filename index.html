@@ -5,6 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0f1a" id="themeColor">
 <title>Таймер школы</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Таймер">
+<script>
+  /* ====== АВАТАРКА НА РАБОЧИЙ СТОЛ ====== */
+  (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 512;
+    const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 512, 512);
+    bg.addColorStop(0, '#2b3a7a');
+    bg.addColorStop(1, '#0d0f1a');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, 512, 512);
+    g.strokeStyle = '#ff8a1f';
+    g.lineWidth = 22;
+    g.beginPath(); g.arc(256, 256, 200, 0, Math.PI * 2); g.stroke();
+    g.font = '240px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('🔔', 256, 272);
+    const url = c.toDataURL('image/png');
+    ['apple-touch-icon', 'icon'].forEach(rel => {
+      const link = document.createElement('link');
+      link.rel = rel;
+      link.href = url;
+      document.head.appendChild(link);
+    });
+  })();
+</script>
 <style>
   :root, [data-theme="dark"] {
     --bg1:#0d0f1a; --bg2:#151a2e; --glow:#1c2340; --card:rgba(255,255,255,.08);
@@ -47,7 +77,7 @@
                linear-gradient(160deg, var(--bg1), var(--bg2));
     background-attachment:fixed; transition:background .6s, color .4s;
   }
-  .screen { display:none; min-height:100%; padding:24px 16px 110px; flex-direction:column; align-items:center; animation:fade .5s ease; }
+  .screen { display:none; min-height:100%; padding:calc(24px + env(safe-area-inset-top)) 16px 110px; flex-direction:column; align-items:center; animation:fade .5s ease; }
   .screen.on { display:flex; }
   @keyframes fade { from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
 
@@ -100,7 +130,7 @@
   nav button.on { background:color-mix(in srgb, var(--accent) 22%, transparent); color:var(--text); }
 
   .exit-admin { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:10px; z-index:20; padding:8px 14px; border-radius:14px; border:1px solid var(--accent); background:var(--nav); color:var(--text); font-size:14px; cursor:pointer; }
-  body.admin .screen { padding-top:64px; }
+  body.admin .screen { padding-top:calc(64px + env(safe-area-inset-top)); }
   .fx { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .fx button { padding:12px; border-radius:14px; border:2px solid var(--line); background:var(--card); color:var(--text); font-size:15px; cursor:pointer; }
   .fx button.sel { border-color:var(--accent); }
