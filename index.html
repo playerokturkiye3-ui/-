@@ -145,6 +145,12 @@
   .day-tab.has-custom:not(.sel) {
     border-color:var(--accent); color:var(--text);
   }
+  .day-off-toggle {
+    display:flex; align-items:center; gap:10px; margin:10px 0 6px;
+    padding:10px 12px; border-radius:12px; border:1px solid var(--line);
+    background:var(--bg2); color:var(--text); font-size:14px; cursor:pointer;
+  }
+  .day-off-toggle input { width:auto; margin:0; accent-color:var(--accent); }
   .my-schedule-box label { display:block; color:var(--muted); font-size:14px; margin:12px 0 6px; }
   .my-schedule-box input, .my-schedule-box select {
     min-width:0; width:100%; padding:12px; border-radius:12px;
@@ -251,21 +257,30 @@
     <h3>📚 Расписание на неделю</h3>
     <div class="day-tabs" id="dayTabs"></div>
     <div class="day-status-note" id="dayStatusNote"></div>
-    <label for="lessonCount">Сколько уроков в этот день?</label>
-    <select id="lessonCount">
-      <option value="0">0 уроков</option>
-      <option value="1">1 урок</option>
-      <option value="2">2 урока</option>
-      <option value="3">3 урока</option>
-      <option value="4">4 урока</option>
-      <option value="5">5 уроков</option>
-      <option value="6">6 уроков</option>
-      <option value="7">7 уроков</option>
-      <option value="8">8 уроков</option>
-      <option value="9">9 уроков</option>
-      <option value="10">10 уроков</option>
-    </select>
-    <div id="myLessonFields"></div>
+
+    <label class="day-off-toggle">
+      <input type="checkbox" id="dayOffCheck">
+      <span>Выходной (нет уроков в этот день)</span>
+    </label>
+
+    <div id="lessonEditorWrap">
+      <label for="lessonCount">До какого урока расписание (0–10)?</label>
+      <select id="lessonCount">
+        <option value="0">0 урок (только 0-й)</option>
+        <option value="1">1 урок (0–1)</option>
+        <option value="2">2 урока (0–2)</option>
+        <option value="3">3 урока (0–3)</option>
+        <option value="4">4 урока (0–4)</option>
+        <option value="5">5 уроков (0–5)</option>
+        <option value="6">6 уроков (0–6)</option>
+        <option value="7">7 уроков (0–7)</option>
+        <option value="8">8 уроков (0–8)</option>
+        <option value="9">9 уроков (0–9)</option>
+        <option value="10">10 уроков (0–10)</option>
+      </select>
+      <div id="myLessonFields"></div>
+    </div>
+
     <button class="save-schedule" id="saveMySchedule">💾 Сохранить этот день</button>
     <button class="reset-schedule" id="resetMySchedule">↩ Сбросить этот день</button>
     <button class="reset-all" id="resetAllSchedule">🗑 Сбросить всю неделю к стандарту</button>
@@ -310,17 +325,14 @@
   };
 
   /* ====== РАСПИСАНИЕ ====== */
-  // 1 смена
   const FIRST = [
     ['8:00','8:40'], ['8:50','9:30'], ['9:40','10:20'], ['10:30','11:10'],
     ['11:25','12:05'], ['12:10','12:50'], ['13:00','13:40']
   ];
-  // 2 смена
   const TIMES = [
     ['12:10','12:50'], ['13:00','13:40'], ['13:55','14:35'], ['14:45','15:25'],
     ['15:35','16:15'], ['16:25','17:05'], ['17:15','17:55']
   ];
-  // Уроки 2 смены: 1 понедельник ... 5 пятница, по порядку с нулевого
   const WEEK = {
     1: ['Математика (14)','Разговоры о важном (1)','Русский язык (8)','Труд (1)','История (19)','Литература (8)','Физкультура'],
     2: ['','Английский язык (17)','Математика (14)','Биология (11)','Русский язык (18)','ИЗО (1)','Литература (18)'],
@@ -333,11 +345,10 @@
 
   function getDefaultSchedule(day) {
     if (day === 0 || day === 6) return [];
-    if (SHIFT === '1') return FIRST.map((time, i) => [`${i+1} урок`, ...time]);
-    return (WEEK[day] || WEEK[1]).map((name, i) => name && [`${i+1}. ${name}`, ...TIMES[i]]).filter(Boolean);
+    if (SHIFT === '1') return FIRST.map((time, i) => [`${i} урок`, ...time]);
+    return (WEEK[day] || WEEK[1]).map((name, i) => name && [`${i}. ${name}`, ...TIMES[i]]).filter(Boolean);
   }
 
-  const SCHEDULE = getDefaultSchedule(DAY);
   setInterval(() => { if (new Date().getDay() !== DAY) location.reload(); }, 60000);
 
   const THEMES = [
@@ -354,7 +365,7 @@
   const toSec = t => { const [h,m] = t.split(':').map(Number); return h*3600+m*60; };
   const fmt = s => { s=Math.max(0,s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+':'+pad(m):pad(m))+':'+pad(x); };
 
-  /* ====== ЛИЧНОЕ РАСПИСАНИЕ НА НЕДЕЛЮ ====== */
+  /* ====== ЛИЧНОЕ РАСПИСАНИЕ НА НЕДЕЛЮ (0–10) ====== */
   const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
   const DAY_SHORT = { 1:'Пн', 2:'Вт', 3:'Ср', 4:'Чт', 5:'Пт', 6:'Сб', 0:'Вс' };
   const DAY_FULL = { 1:'Понедельник', 2:'Вторник', 3:'Среда', 4:'Четверг', 5:'Пятница', 6:'Суббота', 0:'Воскресенье' };
@@ -362,7 +373,7 @@
   function isValidScheduleArray(arr) {
     return (
       Array.isArray(arr) &&
-      arr.length <= 10 &&
+      arr.length <= 11 &&
       arr.every(item =>
         Array.isArray(item) &&
         item.length === 3 &&
@@ -400,14 +411,21 @@
     LEGACY_SCHEDULE = null;
   }
 
-  const HAS_CUSTOM_TODAY = Object.prototype.hasOwnProperty.call(CUSTOM_WEEK, String(DAY));
-  const ACTIVE_SCHEDULE = HAS_CUSTOM_TODAY
-    ? CUSTOM_WEEK[String(DAY)]
-    : (LEGACY_SCHEDULE && DAY !== 0 && DAY !== 6 ? LEGACY_SCHEDULE : SCHEDULE);
+  function getActiveScheduleForDay(day) {
+    const key = String(day);
+    if (Object.prototype.hasOwnProperty.call(CUSTOM_WEEK, key)) return CUSTOM_WEEK[key];
+    if (LEGACY_SCHEDULE && day !== 0 && day !== 6) return LEGACY_SCHEDULE;
+    return getDefaultSchedule(day);
+  }
 
-  const L = ACTIVE_SCHEDULE.map(([n,s,e]) => ({
-    name:n, s:toSec(s), e:toSec(e), ss:s, es:e
-  }));
+  let L = [];
+  function rebuildTodayList() {
+    const active = getActiveScheduleForDay(DAY);
+    L = active.map(([n,s,e]) => ({ name:n, s:toSec(s), e:toSec(e), ss:s, es:e }));
+    $('list').innerHTML = L.map((l,i) => `<div class="row" id="r${i}"><span>${l.name}</span><span>${l.ss} — ${l.es}</span></div>`).join('');
+  }
+  rebuildTodayList();
+
   let isAdmin = store.get('admin','0') === '1';
 
   /* ====== СМЕНА ====== */
@@ -419,6 +437,8 @@
   const myScheduleBox = $('myScheduleBox');
   const dayTabs = $('dayTabs');
   const dayStatusNote = $('dayStatusNote');
+  const dayOffCheck = $('dayOffCheck');
+  const lessonEditorWrap = $('lessonEditorWrap');
   const lessonCount = $('lessonCount');
   const myLessonFields = $('myLessonFields');
   let selectedDay = DAY;
@@ -429,7 +449,7 @@
   }
 
   function defaultLessonTime(index) {
-    const startMinutes = 8 * 60 + index * 50;
+    const startMinutes = 7 * 60 + 10 + index * 50;
     const endMinutes = startMinutes + 40;
     return [
       `${pad(Math.floor(startMinutes / 60))}:${pad(startMinutes % 60)}`,
@@ -465,16 +485,27 @@
     });
   }
 
+  function syncOffState() {
+    lessonEditorWrap.classList.toggle('hide', dayOffCheck.checked);
+  }
+
   function loadSelectedDay() {
     renderDayTabs();
     const { list, isCustom } = getDayDataForEditor(selectedDay);
     dayStatusNote.textContent = `${DAY_FULL[selectedDay]}: ${isCustom ? 'своё расписание' : 'стандартное'}`;
-    lessonCount.value = String(list.length);
+
+    const isOff = isCustom && list.length === 0;
+    dayOffCheck.checked = isOff;
+    syncOffState();
+
+    const maxLessonNum = list.length > 0 ? Math.min(10, list.length - 1) : 0;
+    lessonCount.value = String(maxLessonNum);
     renderMyLessons(list);
   }
 
   function renderMyLessons(prefillList) {
-    const count = Number(lessonCount.value);
+    const maxNum = Number(lessonCount.value); // 0..10
+    const count = maxNum + 1; // 1..11 карточек (0 урок, 1 урок, ... maxNum урок)
     const source = prefillList || getDayDataForEditor(selectedDay).list;
     myLessonFields.innerHTML = '';
 
@@ -487,7 +518,7 @@
 
       const title = document.createElement('div');
       title.className = 'my-lesson-title';
-      title.textContent = `${i + 1} урок`;
+      title.textContent = `${i} урок`;
 
       const nameLabel = document.createElement('label');
       nameLabel.textContent = 'Название урока';
@@ -496,8 +527,8 @@
       nameInput.type = 'text';
       nameInput.className = 'my-lesson-name';
       nameInput.maxLength = 45;
-      nameInput.placeholder = `${i + 1} урок`;
-      nameInput.value = saved ? saved[0] : `${i + 1} урок`;
+      nameInput.placeholder = `${i} урок`;
+      nameInput.value = saved ? saved[0] : `${i} урок`;
 
       const timeLabel = document.createElement('label');
       timeLabel.textContent = 'Время начала и окончания';
@@ -532,13 +563,13 @@
     }
   };
 
+  dayOffCheck.onchange = syncOffState;
   lessonCount.onchange = () => renderMyLessons();
 
   $('saveMySchedule').onclick = () => {
-    const count = Number(lessonCount.value);
     const result = [];
 
-    if (count > 0) {
+    if (!dayOffCheck.checked) {
       const rows = [...myLessonFields.querySelectorAll('.my-lesson')];
       for (let i = 0; i < rows.length; i++) {
         const name = rows[i].querySelector('.my-lesson-name').value.trim();
@@ -546,20 +577,17 @@
         const end = rows[i].querySelector('.my-lesson-end').value;
 
         if (!name || !start || !end) {
-          $('myScheduleMessage').textContent = `Заполни название и время ${i + 1} урока.`;
+          $('myScheduleMessage').textContent = `Заполни название и время для ${i} урока.`;
           return;
         }
-
         if (start >= end) {
-          $('myScheduleMessage').textContent = `Проверь время ${i + 1} урока: окончание должно быть позже начала.`;
+          $('myScheduleMessage').textContent = `Проверь время для ${i} урока: окончание должно быть позже начала.`;
           return;
         }
-
         if (i > 0 && start < result[i - 1][2]) {
-          $('myScheduleMessage').textContent = `Урок ${i + 1} начинается раньше окончания предыдущего.`;
+          $('myScheduleMessage').textContent = `${i} урок начинается раньше окончания предыдущего.`;
           return;
         }
-
         result.push([name, start, end]);
       }
     }
@@ -570,8 +598,9 @@
     dayStatusNote.textContent = `${DAY_FULL[selectedDay]}: своё расписание`;
 
     if (selectedDay === DAY) {
-      $('myScheduleMessage').textContent = `${DAY_FULL[selectedDay]} сохранён! Перезапускаю таймер...`;
-      setTimeout(() => location.reload(), 600);
+      rebuildTodayList();
+      tick();
+      $('myScheduleMessage').textContent = `${DAY_FULL[selectedDay]} сохранён и применён к таймеру!`;
     } else {
       $('myScheduleMessage').textContent = `${DAY_FULL[selectedDay]} сохранён! Можно выбрать другой день.`;
     }
@@ -581,18 +610,22 @@
     delete CUSTOM_WEEK[String(selectedDay)];
     store.set('myWeekSchedule', JSON.stringify(CUSTOM_WEEK));
     if (selectedDay === DAY) {
-      $('myScheduleMessage').textContent = `${DAY_FULL[selectedDay]} сброшен! Перезапускаю таймер...`;
-      setTimeout(() => location.reload(), 500);
-    } else {
-      $('myScheduleMessage').textContent = `${DAY_FULL[selectedDay]} возвращён к стандарту.`;
-      loadSelectedDay();
+      rebuildTodayList();
+      tick();
     }
+    $('myScheduleMessage').textContent = `${DAY_FULL[selectedDay]} возвращён к стандарту.`;
+    loadSelectedDay();
   };
 
   $('resetAllSchedule').onclick = () => {
     store.remove('myWeekSchedule');
     store.remove('mySchedule');
-    location.reload();
+    CUSTOM_WEEK = {};
+    LEGACY_SCHEDULE = null;
+    rebuildTodayList();
+    tick();
+    $('myScheduleMessage').textContent = 'Вся неделя сброшена к стандарту.';
+    loadSelectedDay();
   };
 
   /* ====== ТЕМЫ ====== */
@@ -641,7 +674,6 @@
   /* ====== ТАЙМЕР ====== */
   const C = 2*Math.PI*44;
   $('fg').style.strokeDasharray = C;
-  $('list').innerHTML = L.map((l,i) => `<div class="row" id="r${i}"><span>${l.name}</span><span>${l.ss} — ${l.es}</span></div>`).join('');
 
   function tick() {
     const now = new Date();
@@ -703,8 +735,10 @@
     $('fg').style.strokeDashoffset = C*(1-prog);
     $('left').classList.toggle('pulse', secLeft<=10 && secLeft>0);
     L.forEach((l,i) => {
-      $('r'+i).classList.toggle('active', i===active);
-      $('r'+i).classList.toggle('done', !isDayOff && t>=l.e);
+      const row = $('r'+i);
+      if (!row) return;
+      row.classList.toggle('active', i===active);
+      row.classList.toggle('done', !isDayOff && t>=l.e);
     });
   }
 
