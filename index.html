@@ -145,6 +145,17 @@
   .day-tab.has-custom:not(.sel) {
     border-color:var(--accent); color:var(--text);
   }
+  .shift-picker {
+    display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:6px;
+  }
+  .shift-opt {
+    padding:10px 6px; border-radius:12px; border:1px solid var(--line);
+    background:var(--bg2); color:var(--muted); font-size:13px; font-weight:600;
+    cursor:pointer; transition:all .2s;
+  }
+  .shift-opt.sel {
+    background:var(--accent); color:var(--bg1); border-color:var(--accent);
+  }
   .day-off-toggle {
     display:flex; align-items:center; gap:10px; margin:10px 0 6px;
     padding:10px 12px; border-radius:12px; border:1px solid var(--line);
@@ -155,11 +166,14 @@
   .my-schedule-box input, .my-schedule-box select {
     min-width:0; width:100%; padding:12px; border-radius:12px;
     border:1px solid var(--line); background:var(--bg2); color:var(--text);
-    font-size:16px; outline:none;
+    font-size:15px; outline:none;
   }
   .my-lesson { padding:12px; margin-top:12px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
-  .my-lesson-title { margin-bottom:8px; font-weight:600; }
-  .my-lesson-times { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .my-lesson-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; }
+  .my-lesson-title { font-weight:600; }
+  .my-lesson-time-badge { font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .my-lesson-custom-name { margin-top:8px; }
+  .my-lesson-times { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; }
   .my-schedule-box .save-schedule, .my-schedule-box .reset-schedule {
     width:100%; padding:13px; margin-top:12px; border:0; border-radius:12px;
     background:var(--accent); color:var(--bg1); font-size:16px; cursor:pointer;
@@ -264,6 +278,13 @@
     </label>
 
     <div id="lessonEditorWrap">
+      <label>Время уроков (смена)</label>
+      <div class="shift-picker" id="shiftPicker">
+        <button type="button" class="shift-opt" data-shift="1">1 смена</button>
+        <button type="button" class="shift-opt" data-shift="2">2 смена</button>
+        <button type="button" class="shift-opt" data-shift="custom">3. Своё время</button>
+      </div>
+
       <label for="lessonCount">До какого урока расписание (0–10)?</label>
       <select id="lessonCount">
         <option value="0">0 урок (только 0-й)</option>
@@ -323,6 +344,59 @@
     set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} },
     remove:(k)=>{ try{ localStorage.removeItem(k); }catch(e){} }
   };
+
+  /* ====== СЕТКИ ЗВОНКОВ (1 И 2 СМЕНА ИЗ ФОТО) ====== */
+  const SHIFT1_SLOTS = [
+    ['07:10','07:50'], // 0 (авто-слот до 1 смены)
+    ['08:00','08:40'], // 1
+    ['08:50','09:30'], // 2
+    ['09:40','10:20'], // 3
+    ['10:30','11:10'], // 4
+    ['11:25','12:05'], // 5
+    ['12:10','12:50'], // 6
+    ['13:00','13:40'], // 7
+    ['13:50','14:30'], // 8
+    ['14:40','15:20'], // 9
+    ['15:30','16:10']  // 10
+  ];
+  const SHIFT2_SLOTS = [
+    ['12:10','12:50'], // 0
+    ['13:00','13:40'], // 1
+    ['13:55','14:35'], // 2
+    ['14:45','15:25'], // 3
+    ['15:35','16:15'], // 4
+    ['16:25','17:05'], // 5
+    ['17:15','17:55'], // 6
+    ['18:00','18:40'], // 7
+    ['18:50','19:30'], // 8
+    ['19:40','20:20'], // 9
+    ['20:30','21:10']  // 10
+  ];
+
+  /* ====== ПРЕДМЕТЫ РФ ====== */
+  const SUBJECTS = [
+    'Математика',
+    'Алгебра',
+    'Геометрия',
+    'Русский язык',
+    'Литература',
+    'История',
+    'Обществознание',
+    'География',
+    'Биология',
+    'Физика',
+    'Химия',
+    'Информатика',
+    'Английский язык',
+    'Кубановедение',
+    'Физкультура',
+    'Труд (технология)',
+    'ИЗО',
+    'Музыка',
+    'ОБЗР',
+    'Разговоры о важном',
+    'Россия — мои горизонты'
+  ];
 
   /* ====== РАСПИСАНИЕ ====== */
   const FIRST = [
@@ -388,28 +462,30 @@
   }
 
   let CUSTOM_WEEK = {};
+  let CUSTOM_SHIFTS = {};
   try {
     const savedWeek = JSON.parse(store.get('myWeekSchedule', '{}'));
     if (savedWeek && typeof savedWeek === 'object' && !Array.isArray(savedWeek)) {
       for (const [k, v] of Object.entries(savedWeek)) {
-        if (/^[0-6]$/.test(k) && isValidScheduleArray(v)) {
-          CUSTOM_WEEK[k] = v;
-        }
+        if (/^[0-6]$/.test(k) && isValidScheduleArray(v)) CUSTOM_WEEK[k] = v;
       }
     }
-  } catch (e) {
-    CUSTOM_WEEK = {};
-  }
+  } catch (e) { CUSTOM_WEEK = {}; }
+
+  try {
+    const savedShifts = JSON.parse(store.get('myWeekShifts', '{}'));
+    if (savedShifts && typeof savedShifts === 'object' && !Array.isArray(savedShifts)) {
+      for (const [k, v] of Object.entries(savedShifts)) {
+        if (/^[0-6]$/.test(k) && ['1','2','custom'].includes(v)) CUSTOM_SHIFTS[k] = v;
+      }
+    }
+  } catch (e) { CUSTOM_SHIFTS = {}; }
 
   let LEGACY_SCHEDULE = null;
   try {
     const savedOld = JSON.parse(store.get('mySchedule', 'null'));
-    if (isValidScheduleArray(savedOld) && savedOld.length >= 1) {
-      LEGACY_SCHEDULE = savedOld;
-    }
-  } catch (e) {
-    LEGACY_SCHEDULE = null;
-  }
+    if (isValidScheduleArray(savedOld) && savedOld.length >= 1) LEGACY_SCHEDULE = savedOld;
+  } catch (e) { LEGACY_SCHEDULE = null; }
 
   function getActiveScheduleForDay(day) {
     const key = String(day);
@@ -439,22 +515,44 @@
   const dayStatusNote = $('dayStatusNote');
   const dayOffCheck = $('dayOffCheck');
   const lessonEditorWrap = $('lessonEditorWrap');
+  const shiftPicker = $('shiftPicker');
   const lessonCount = $('lessonCount');
   const myLessonFields = $('myLessonFields');
+
   let selectedDay = DAY;
+  let selectedShiftMode = SHIFT === '1' ? '1' : '2';
 
   function padTime(t) {
     const [h, m] = t.split(':').map(Number);
     return `${pad(h)}:${pad(m)}`;
   }
 
-  function defaultLessonTime(index) {
-    const startMinutes = 7 * 60 + 10 + index * 50;
-    const endMinutes = startMinutes + 40;
-    return [
-      `${pad(Math.floor(startMinutes / 60))}:${pad(startMinutes % 60)}`,
-      `${pad(Math.floor(endMinutes / 60))}:${pad(endMinutes % 60)}`
-    ];
+  function matchSubject(rawName) {
+    const clean = rawName
+      .replace(/^\d+[\.\)]\s*/, '')
+      .replace(/\s*\([^)]*\)\s*$/, '')
+      .trim();
+    if (SUBJECTS.includes(clean)) return clean;
+    if (/физ/i.test(clean)) return 'Физкультура';
+    if (/мат/i.test(clean)) return 'Математика';
+    if (/рус/i.test(clean)) return 'Русский язык';
+    if (/лит/i.test(clean)) return 'Литература';
+    if (/ист/i.test(clean)) return 'История';
+    if (/био/i.test(clean)) return 'Биология';
+    if (/физ/i.test(clean)) return 'Физика';
+    if (/кубан/i.test(clean)) return 'Кубановедение';
+    if (/труд|техн/i.test(clean)) return 'Труд (технология)';
+    if (/изо|рис/i.test(clean)) return 'ИЗО';
+    if (/геом/i.test(clean)) return 'Геометрия';
+    return '__custom__';
+  }
+
+  function getSlotTimes(index, mode) {
+    if (mode === '1') return SHIFT1_SLOTS[index] || SHIFT1_SLOTS[SHIFT1_SLOTS.length - 1];
+    if (mode === '2') return SHIFT2_SLOTS[index] || SHIFT2_SLOTS[SHIFT2_SLOTS.length - 1];
+    const startMin = 8 * 60 + index * 50;
+    const endMin = startMin + 40;
+    return [`${pad(Math.floor(startMin / 60))}:${pad(startMin % 60)}`, `${pad(Math.floor(endMin / 60))}:${pad(endMin % 60)}`];
   }
 
   function getDayDataForEditor(day) {
@@ -485,8 +583,31 @@
     });
   }
 
+  function renderShiftPicker() {
+    shiftPicker.querySelectorAll('.shift-opt').forEach(btn => {
+      btn.classList.toggle('sel', btn.dataset.shift === selectedShiftMode);
+      btn.onclick = () => {
+        const currentRows = collectCurrentDraftRows();
+        selectedShiftMode = btn.dataset.shift;
+        renderShiftPicker();
+        renderMyLessons(currentRows, true);
+      };
+    });
+  }
+
   function syncOffState() {
     lessonEditorWrap.classList.toggle('hide', dayOffCheck.checked);
+  }
+
+  function collectCurrentDraftRows() {
+    return [...myLessonFields.querySelectorAll('.my-lesson')].map(row => {
+      const sel = row.querySelector('.my-lesson-subject');
+      const customInp = row.querySelector('.my-lesson-custom-name');
+      const name = sel.value === '__custom__' ? customInp.value.trim() : sel.value;
+      const startInp = row.querySelector('.my-lesson-start');
+      const endInp = row.querySelector('.my-lesson-end');
+      return [name, startInp ? startInp.value : '08:00', endInp ? endInp.value : '08:40'];
+    });
   }
 
   function loadSelectedDay() {
@@ -498,63 +619,110 @@
     dayOffCheck.checked = isOff;
     syncOffState();
 
+    selectedShiftMode = CUSTOM_SHIFTS[String(selectedDay)] || (SHIFT === '1' ? '1' : '2');
+    renderShiftPicker();
+
     const maxLessonNum = list.length > 0 ? Math.min(10, list.length - 1) : 0;
     lessonCount.value = String(maxLessonNum);
-    renderMyLessons(list);
+    renderMyLessons(list, false);
   }
 
-  function renderMyLessons(prefillList) {
+  function renderMyLessons(prefillList, applyShiftTimes) {
     const maxNum = Number(lessonCount.value); // 0..10
-    const count = maxNum + 1; // 1..11 карточек (0 урок, 1 урок, ... maxNum урок)
+    const count = maxNum + 1; // 1..11 карточек (0 урок..maxNum урок)
     const source = prefillList || getDayDataForEditor(selectedDay).list;
     myLessonFields.innerHTML = '';
 
     for (let i = 0; i < count; i++) {
       const saved = source && source[i];
-      const times = saved ? [padTime(saved[1]), padTime(saved[2])] : defaultLessonTime(i);
+      const slotTimes = getSlotTimes(i, selectedShiftMode);
+      const times = applyShiftTimes || !saved
+        ? slotTimes
+        : [padTime(saved[1]), padTime(saved[2])];
 
       const lesson = document.createElement('div');
       lesson.className = 'my-lesson';
+
+      const head = document.createElement('div');
+      head.className = 'my-lesson-head';
 
       const title = document.createElement('div');
       title.className = 'my-lesson-title';
       title.textContent = `${i} урок`;
 
-      const nameLabel = document.createElement('label');
-      nameLabel.textContent = 'Название урока';
+      const badge = document.createElement('div');
+      badge.className = 'my-lesson-time-badge';
+      badge.textContent = `${times[0]} — ${times[1]}`;
+      head.append(title, badge);
 
-      const nameInput = document.createElement('input');
-      nameInput.type = 'text';
-      nameInput.className = 'my-lesson-name';
-      nameInput.maxLength = 45;
-      nameInput.placeholder = `${i} урок`;
-      nameInput.value = saved ? saved[0] : `${i} урок`;
+      const subjSelect = document.createElement('select');
+      subjSelect.className = 'my-lesson-subject';
 
-      const timeLabel = document.createElement('label');
-      timeLabel.textContent = 'Время начала и окончания';
+      SUBJECTS.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        subjSelect.appendChild(opt);
+      });
+      const customOpt = document.createElement('option');
+      customOpt.value = '__custom__';
+      customOpt.textContent = 'Своё название...';
+      subjSelect.appendChild(customOpt);
 
-      const timesBox = document.createElement('div');
-      timesBox.className = 'my-lesson-times';
+      const customInput = document.createElement('input');
+      customInput.type = 'text';
+      customInput.className = 'my-lesson-custom-name hide';
+      customInput.maxLength = 45;
+      customInput.placeholder = `Название для ${i} урока`;
 
-      const startInput = document.createElement('input');
-      startInput.type = 'time';
-      startInput.className = 'my-lesson-start';
-      startInput.value = times[0];
+      if (saved && saved[0]) {
+        const matched = matchSubject(saved[0]);
+        if (matched === '__custom__') {
+          subjSelect.value = '__custom__';
+          customInput.classList.remove('hide');
+          customInput.value = saved[0];
+        } else {
+          subjSelect.value = matched;
+        }
+      } else {
+        subjSelect.value = 'Математика';
+      }
 
-      const endInput = document.createElement('input');
-      endInput.type = 'time';
-      endInput.className = 'my-lesson-end';
-      endInput.value = times[1];
+      subjSelect.onchange = () => {
+        customInput.classList.toggle('hide', subjSelect.value !== '__custom__');
+        if (subjSelect.value === '__custom__') customInput.focus();
+      };
 
-      timesBox.append(startInput, endInput);
-      lesson.append(title, nameLabel, nameInput, timeLabel, timesBox);
+      lesson.append(head, subjSelect, customInput);
+
+      if (selectedShiftMode === 'custom') {
+        const timesBox = document.createElement('div');
+        timesBox.className = 'my-lesson-times';
+
+        const startInput = document.createElement('input');
+        startInput.type = 'time';
+        startInput.className = 'my-lesson-start';
+        startInput.value = times[0];
+
+        const endInput = document.createElement('input');
+        endInput.type = 'time';
+        endInput.className = 'my-lesson-end';
+        endInput.value = times[1];
+
+        const syncBadge = () => { badge.textContent = `${startInput.value} — ${endInput.value}`; };
+        startInput.onchange = syncBadge;
+        endInput.onchange = syncBadge;
+
+        timesBox.append(startInput, endInput);
+        lesson.append(timesBox);
+      }
+
       myLessonFields.appendChild(lesson);
     }
   }
 
   myScheduleBtn.onclick = () => {
     myScheduleBox.classList.toggle('hide');
-
     if (!myScheduleBox.classList.contains('hide')) {
       selectedDay = DAY;
       $('myScheduleMessage').textContent = '';
@@ -564,7 +732,7 @@
   };
 
   dayOffCheck.onchange = syncOffState;
-  lessonCount.onchange = () => renderMyLessons();
+  lessonCount.onchange = () => renderMyLessons(collectCurrentDraftRows(), false);
 
   $('saveMySchedule').onclick = () => {
     const result = [];
@@ -572,12 +740,20 @@
     if (!dayOffCheck.checked) {
       const rows = [...myLessonFields.querySelectorAll('.my-lesson')];
       for (let i = 0; i < rows.length; i++) {
-        const name = rows[i].querySelector('.my-lesson-name').value.trim();
-        const start = rows[i].querySelector('.my-lesson-start').value;
-        const end = rows[i].querySelector('.my-lesson-end').value;
+        const sel = rows[i].querySelector('.my-lesson-subject');
+        const customInp = rows[i].querySelector('.my-lesson-custom-name');
+        const name = sel.value === '__custom__' ? customInp.value.trim() : sel.value;
+
+        let start, end;
+        if (selectedShiftMode === 'custom') {
+          start = rows[i].querySelector('.my-lesson-start').value;
+          end = rows[i].querySelector('.my-lesson-end').value;
+        } else {
+          [start, end] = getSlotTimes(i, selectedShiftMode);
+        }
 
         if (!name || !start || !end) {
-          $('myScheduleMessage').textContent = `Заполни название и время для ${i} урока.`;
+          $('myScheduleMessage').textContent = `Укажи предмет и время для ${i} урока.`;
           return;
         }
         if (start >= end) {
@@ -593,7 +769,9 @@
     }
 
     CUSTOM_WEEK[String(selectedDay)] = result;
+    CUSTOM_SHIFTS[String(selectedDay)] = selectedShiftMode;
     store.set('myWeekSchedule', JSON.stringify(CUSTOM_WEEK));
+    store.set('myWeekShifts', JSON.stringify(CUSTOM_SHIFTS));
     renderDayTabs();
     dayStatusNote.textContent = `${DAY_FULL[selectedDay]}: своё расписание`;
 
@@ -608,7 +786,9 @@
 
   $('resetMySchedule').onclick = () => {
     delete CUSTOM_WEEK[String(selectedDay)];
+    delete CUSTOM_SHIFTS[String(selectedDay)];
     store.set('myWeekSchedule', JSON.stringify(CUSTOM_WEEK));
+    store.set('myWeekShifts', JSON.stringify(CUSTOM_SHIFTS));
     if (selectedDay === DAY) {
       rebuildTodayList();
       tick();
@@ -619,8 +799,10 @@
 
   $('resetAllSchedule').onclick = () => {
     store.remove('myWeekSchedule');
+    store.remove('myWeekShifts');
     store.remove('mySchedule');
     CUSTOM_WEEK = {};
+    CUSTOM_SHIFTS = {};
     LEGACY_SCHEDULE = null;
     rebuildTodayList();
     tick();
