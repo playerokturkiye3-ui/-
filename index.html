@@ -2,75 +2,41 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Таймер школы: скачать для Android</title>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Onest:wght@400;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Таймер школы</title>
 <style>
-:root{color-scheme:light;--bg:#f4f0ff;--card:#fff;--text:#1d1238;--muted:#5d5280;--a:#7a3cf0}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#120a26;--card:#1f1440;--text:#f6f1ff;--muted:#bfb0e6;--a:#c59bff}}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Onest,system-ui,sans-serif;background:radial-gradient(90% 50% at 50% 0,color-mix(in srgb,var(--a) 30%,transparent),transparent),var(--bg);color:var(--text);line-height:1.55}
-main{max-width:760px;margin:auto;padding:40px 18px}
-header{text-align:center}
-h1,h2,h3{font-family:Unbounded,Onest,sans-serif;line-height:1.25}
-h1{font-size:clamp(30px,9vw,52px)}
-h2{font-size:22px;margin:52px 0 16px}
-h3{font-size:15px;margin-bottom:6px}
-p,li{color:var(--muted)}
-.ring{width:220px;height:220px;margin:0 auto 26px;border-radius:50%;background:conic-gradient(var(--a) var(--p,75%),color-mix(in srgb,var(--a) 18%,transparent) 0);display:grid;place-items:center}
-.ring div{width:190px;height:190px;border-radius:50%;background:var(--bg);display:grid;place-content:center;color:var(--muted)}
-.ring b{font:500 36px Unbounded,sans-serif;color:var(--text)}
-.btn{display:inline-block;margin:20px 0 8px;padding:17px 34px;border-radius:40px;background:var(--a);color:var(--bg);font-weight:600;font-size:18px;text-decoration:none;box-shadow:0 12px 34px color-mix(in srgb,var(--a) 45%,transparent)}
-ul{list-style:none;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-li,.box{background:var(--card);border-radius:22px;padding:20px}
-ol{padding-left:20px;color:var(--muted)}
-.box li{padding:0}
-footer{text-align:center;margin-top:48px;color:var(--muted)}
+:root{color-scheme:light;--bg:#f4f0ff;--card:#fff;--text:#1d1238;--a:#7a3cf0}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#120a26;--card:#21154a;--text:#f6f1ff;--a:#c59bff}}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--text);max-width:600px;margin:auto;padding:36px 18px;text-align:center}
+.logo{font-size:72px}
+h1{font-size:34px}
+h2{font-size:21px;margin:36px 0 12px}
+.btn{display:block;margin:22px 0 8px;padding:17px;border-radius:40px;background:var(--a);color:var(--bg);font-weight:700;font-size:18px;text-decoration:none}
+.btn:active{transform:scale(.97)}
+div{background:var(--card);border-radius:18px;padding:15px 18px;margin-top:10px;text-align:left}
+small{opacity:.7}
 </style>
 </head>
 <body>
-<main>
-<header>
-  <div class="ring" id="ring"><div><b id="left">00:00</b>до конца часа</div></div>
-  <h1>Таймер школы</h1>
-  <p>Сколько ещё до звонка? Открой и посмотри.</p>
-  <a class="btn" href="school-timer-v2_0.apk" download>Скачать версию 2.0</a>
-  <p>Для Android 7.0 и новее, бесплатно</p>
-</header>
+<p class="logo">⏱️</p>
+<h1>Таймер школы</h1>
+<p>Сколько ещё до звонка? Открой и посмотри.</p>
+<a class="btn" href="school-timer-v2_0.apk" download>⬇ Скачать версию 2.0</a>
+<small>Android 7.0 и новее, бесплатно</small>
 
 <h2>Что умеет</h2>
-<ul>
-  <li><h3>⏱ Обратный отсчёт</h3>Сколько осталось до конца урока или перемены.</li>
-  <li><h3>📚 Своё расписание</h3>Каждый день недели: 1 смена, 2 смена или своё время.</li>
-  <li><h3>📷 Расписание по фото</h3>Сфотографируй, проверь и сохрани. Нужен интернет.</li>
-  <li><h3>📝 Домашка</h3>Записывай, что задали. Сохраняется само.</li>
-  <li><h3>🎨 Много тем</h3>Океан, неон, космос, лаванда и другие.</li>
-  <li><h3>💧 Для админов</h3>Жидкое стекло, снег, золотой кот, салют и тема «Бургундия».</li>
-</ul>
+<div>⏳ Отсчёт до конца урока и перемены</div>
+<div>📚 Своё расписание на каждый день</div>
+<div>📷 Расписание по фото (нужен интернет)</div>
+<div>📝 Записи домашних заданий</div>
+<div>🎨 Много тем оформления</div>
+<div>💧 Для админов: жидкое стекло, снег, золотой кот и тема «Бургундия»</div>
 
 <h2>Кто сделал</h2>
-<div class="box"><p>Этот таймер сделал всего один человек, чтобы в школе всегда было понятно, когда закончится урок и что будет дальше.</p></div>
+<div>Этот таймер сделал всего один человек, чтобы в школе всегда было понятно, когда закончится урок.</div>
 
 <h2>Как установить</h2>
-<div class="box">
-<ol>
-  <li>Нажми «Скачать версию 2.0».</li>
-  <li>Открой скачанный файл.</li>
-  <li>Если телефон спросит, разреши установку из этого источника.</li>
-  <li>Нажми «Установить».</li>
-</ol>
-</div>
-
-<footer>Таймер школы, версия 2.0</footer>
-</main>
-<script>
-function tick(){
-  const d = new Date(), s = 3600 - d.getMinutes()*60 - d.getSeconds();
-  document.getElementById('left').textContent = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
-  document.getElementById('ring').style.setProperty('--p', s/36 + '%');
-}
-tick();
-setInterval(tick, 1000);
-</script>
+<div>1. Нажми «Скачать».<br>2. Открой файл.<br>3. Разреши установку, если телефон спросит.<br>4. Нажми «Установить».</div>
 </body>
 </html>
